@@ -40,6 +40,7 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | [Caso especial para gastos de gasolina](gasolina-tracking.md) | 15 | Pendiente |
 | [Ocultar / mostrar saldos](ocultar-saldos.md) | 16 | Implementada |
 | [Seguimiento de beneficios y recompensas de tarjetas de crédito](beneficios-tarjetas.md) | 17 | Implementada |
+| [Finalizar manualmente un plan de MSI](msi-finalizar-manualmente.md) | 18 | Pendiente |
 | [Refactorizar hacia una arquitectura en capas](layered-architecture.md) | 20 | Implementada |
 | [Aplicación móvil nativa](app-movil-nativa.md) | 21 | Pendiente |
 | [Chat de Telegram para registrar gastos](telegram-bot.md) | 25 | Pendiente |
