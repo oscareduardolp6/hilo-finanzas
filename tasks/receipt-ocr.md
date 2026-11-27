@@ -11,6 +11,8 @@ Registrar un gasto a mano (monto, categoría, tienda) es el flujo actual vía `A
 
 Poder tomarle foto (o subir imagen) a un ticket de súper y que la app extraiga automáticamente monto total, tienda y fecha para pre-llenar el formulario de gasto, en vez de capturarlo todo a mano.
 
+> **Cambio pendiente sobre la fecha:** el registro creado desde un ticket tomará la fecha de hoy, no la del ticket; ver [fecha-de-hoy-en-ticket.md](fecha-de-hoy-en-ticket.md).
+
 ## Abierto / por decidir — resuelto
 
 Ver el detalle y el diseño en [agents/plans/receipt-ocr.md](../agents/plans/receipt-ocr.md).
