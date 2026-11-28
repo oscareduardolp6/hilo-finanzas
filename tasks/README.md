@@ -10,6 +10,7 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | [Cuentas completas: agrupar los renglones de un ticket](cuentas-completas-tickets.md) | 1 | Implementada |
 | [Escaneo de tickets que genera un movimiento desglosado (y tickets de varias fotos)](ocr-ticket-desglosado.md) | 2 | Implementada |
 | [Al escanear un ticket, usar la fecha de hoy (no la del ticket)](fecha-de-hoy-en-ticket.md) | 2 | Pendiente |
+| [Pago dividido de un ticket (vales + TDC + otra persona)](pago-dividido.md) | 2 | Pendiente |
 | [Límite al autocomplete del buscador de historial](limite-autocomplete-busqueda-historial.md) | 1 | Implementada |
 | [Visualización de escritorio](desktop-view.md) | 1 | Implementada |
 | [Migrar a IndexedDB (o similar) para guardado local](local-storage-migration.md) | 2 | Implementada |
