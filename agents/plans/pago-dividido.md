@@ -96,4 +96,4 @@ Mantenimiento del borrador: quitar un producto quita sus asignaciones; apagar el
 - La validación suma un caso: ningún concepto puede tener asignado más de lo que cuesta (pasa si se baja su monto después de repartir).
 - `appendPayment` quedó en `application/split-lines.ts`; `computeItemShares` y `prunePayments` en `domain/split-payment.ts`.
 - La confirmación de borrado dice "y su otro pago" / "y sus otros N pagos".
-- Desmarcar "Marcar como gasto" en una transferencia dividida y guardar elimina los pagos extra (la transferencia se queda con el total), igual que ya se descarta el desglose.
+- **Aviso antes de borrar al guardar:** si guardar eliminaría pagos extra ya guardados (se quitó uno, se apagó la división, se ligó a MSI o se desmarcó "Marcar como gasto"), la hoja los enumera y pide "Guardar y eliminar". `findRemovedExtras` (`domain/split-payment.ts`) decide cuáles, y la usan la hoja y `save-transaction`.

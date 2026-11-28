@@ -385,6 +385,72 @@ describe('pago dividido', () => {
     expect(store.getState().tombstones).toHaveLength(2);
   });
 
+  describe('aviso antes de borrar pagos extra al guardar', () => {
+    /** Una transferencia marcada como gasto, dividida con $40 de vales. */
+    async function transferenciaDividida() {
+      const ctx = await abrir();
+      const { user, store } = ctx;
+      await user.click(screen.getByRole('button', { name: 'Transferencia' }));
+      await user.type(screen.getByPlaceholderText('0.00'), '100');
+      await user.click(screen.getByRole('button', { name: /Marcar como gasto/ }));
+      await user.click(screen.getByRole('button', { name: 'Comida' }));
+      await user.click(screen.getByRole('button', { name: 'Dividir el pago' }));
+      const tarjeta = screen.getByRole('group', { name: /^Pago:/ });
+      await user.click(within(tarjeta).getByRole('button', { name: 'Vales' }));
+      await user.type(within(tarjeta).getByLabelText('Monto del pago'), '40');
+      await user.click(screen.getByRole('button', { name: 'Agregar' }));
+      store.getState().openEditSheet(store.getState().transactions[0]!);
+      await screen.findByText('Editar transferencia');
+      return ctx;
+    }
+
+    it('desmarcar como gasto no borra nada hasta confirmarlo', async () => {
+      const { user, store } = await transferenciaDividida();
+      const antes = store.getState().transactions;
+
+      await user.click(screen.getByRole('button', { name: /Marcar como gasto/ }));
+      await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+      const aviso = screen.getByText('Al guardar se eliminará este pago:').parentElement!;
+      expect(aviso).toHaveTextContent('Vales$40.00');
+      expect(aviso).toHaveTextContent('El pago principal quedará por $100.00.');
+      expect(store.getState().transactions).toBe(antes);
+      expect(store.getState().sheetOpen).toBe(true);
+
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(screen.queryByText('Al guardar se eliminará este pago:')).not.toBeInTheDocument();
+      expect(store.getState().transactions).toBe(antes);
+
+      await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+      await user.click(screen.getByRole('button', { name: 'Guardar y eliminar' }));
+
+      expect(store.getState().transactions).toMatchObject([{ amount: 100, taggedAsExpense: false, split: null }]);
+      expect(store.getState().tombstones).toHaveLength(1);
+    });
+
+    it('también avisa al apagar la división', async () => {
+      const { user, store } = await transferenciaDividida();
+
+      await user.click(screen.getByRole('button', { name: 'Dividir el pago' }));
+      await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+      expect(screen.getByText('Al guardar se eliminará este pago:')).toBeInTheDocument();
+      expect(store.getState().transactions).toHaveLength(2);
+    });
+
+    it('cambiar solo el monto guarda directo', async () => {
+      const { user, store } = await transferenciaDividida();
+
+      await user.clear(screen.getByLabelText('Monto del pago'));
+      await user.type(screen.getByLabelText('Monto del pago'), '55');
+      await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+      expect(store.getState().sheetOpen).toBe(false);
+      expect(store.getState().transactions.map(t => t.amount)).toEqual([45, 55]);
+      expect(store.getState().tombstones).toEqual([]);
+    });
+  });
+
   it('vincular a MSI suelta la división', async () => {
     const { user, store } = await abrir();
 

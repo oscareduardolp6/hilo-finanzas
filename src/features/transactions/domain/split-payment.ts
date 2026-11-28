@@ -243,6 +243,19 @@ export function isSplitDraft(formType: TransactionType, draft: TransactionFormDr
   return formType === 'expense' || (formType === 'transfer' && !!draft.taggedAsExpense);
 }
 
+/** Los pagos extra ya guardados que desaparecerían al guardar este borrador:
+ *  se quitaron, se apagó la división, o el movimiento dejó de admitirla (MSI,
+ *  transferencia sin marcar como gasto). La hoja avisa antes y el caso de uso
+ *  los borra. */
+export function findRemovedExtras(
+  extras: ExpenseTransaction[],
+  formType: TransactionType,
+  draft: TransactionFormDraft,
+): ExpenseTransaction[] {
+  const kept = new Set(isSplitDraft(formType, draft) ? draft.payments!.map(p => p.id) : []);
+  return extras.filter(leg => !kept.has(leg.id));
+}
+
 export type ExplodedSplit = {
   main: NewTransaction;
   extras: (NewTransaction & { id: string })[];

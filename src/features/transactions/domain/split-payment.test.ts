@@ -3,12 +3,12 @@
    borrador sin perder un centavo. */
 
 import { describe, it, expect } from 'vitest';
-import type { Transaction } from '../../../shared/domain/types';
+import type { ExpenseTransaction, Transaction } from '../../../shared/domain/types';
 import { computeBreakdownSummary, newDiscountDraft, newItemDraft } from './breakdown';
 import type { PaymentDraft, TransactionFormDraft } from './form';
 import {
   allocatePayment, assignItem, autoAllocate, computeItemShares, computeSplitSummary, explodeSplit,
-  findSplitGroup, implodeSplit, prunePayments,
+  findRemovedExtras, findSplitGroup, implodeSplit, prunePayments,
 } from './split-payment';
 
 const item = (id: string, amount: string) => ({ ...newItemDraft(id), description: id, amount });
@@ -283,5 +283,28 @@ describe('explodeSplit / implodeSplit', () => {
     expect(findSplitGroup([extra!], extra!)).toBeNull();
     const conMsi = { ...main!, installmentPlanId: 'plan' } as Transaction;
     expect(findSplitGroup([conMsi, extra!], extra!)).toBeNull();
+  });
+});
+
+describe('findRemovedExtras', () => {
+  const guardados = ['p1', 'p2'].map(id => ({ id, type: 'expense' }) as ExpenseTransaction);
+  const borrados = (formType: 'expense' | 'transfer', extra: Partial<TransactionFormDraft>) =>
+    findRemovedExtras(guardados, formType, ticket(extra)).map(t => t.id);
+  const ambos = [pago('p1', '10'), pago('p2', '10')];
+
+  it('conservando los pagos no se borra ninguno', () => {
+    expect(borrados('expense', { payments: [...ambos, pago('nuevo', '5')] })).toEqual([]);
+    expect(borrados('transfer', { payments: ambos, taggedAsExpense: true })).toEqual([]);
+  });
+
+  it('quitar uno lo borra; apagar la división, todos', () => {
+    expect(borrados('expense', { payments: [ambos[0]!] })).toEqual(['p2']);
+    expect(borrados('expense', { payments: null })).toEqual(['p1', 'p2']);
+    expect(borrados('expense', { payments: [] })).toEqual(['p1', 'p2']);
+  });
+
+  it('dejar de admitir la división (MSI o transferencia sin marcar) los borra', () => {
+    expect(borrados('expense', { payments: ambos, installmentPlanId: 'plan' })).toEqual(['p1', 'p2']);
+    expect(borrados('transfer', { payments: ambos, taggedAsExpense: false })).toEqual(['p1', 'p2']);
   });
 });

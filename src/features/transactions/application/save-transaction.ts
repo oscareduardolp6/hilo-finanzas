@@ -13,7 +13,7 @@ import type { Deps } from '../../../app/dependencies';
 import { isoFromEpoch } from '../../../shared/domain/dates';
 import type { Tombstone, Transaction, TransactionType } from '../../../shared/domain/types';
 import type { TransactionFormDraft } from '../domain/form';
-import { explodeSplit, findSplitGroup, isSplitDraft } from '../domain/split-payment';
+import { explodeSplit, findRemovedExtras, findSplitGroup, isSplitDraft } from '../domain/split-payment';
 import { toTransaction } from '../domain/to-transaction';
 
 export type SaveTransactionInput = {
@@ -78,8 +78,9 @@ export const saveTransaction =
     const extras = (split?.extras ?? []).map(({ id, ...leg }) =>
       upsert(previousExtras.get(id), { ...leg, split: { groupId: groupId!, role: 'extra' } }, id));
 
-    const savedIds = new Set(extras.map((t) => t.id));
-    const removedIds = new Set([...previousExtras.keys()].filter((id) => !savedIds.has(id)));
+    const removedIds = new Set(
+      findRemovedExtras(group?.extras ?? [], state.formType, payload).map((t) => t.id),
+    );
     const tombstones = [
       ...(state.tombstones ?? []),
       ...[...removedIds].map((id) => ({ id, deletedAt: now })),

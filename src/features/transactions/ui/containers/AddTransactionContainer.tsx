@@ -57,10 +57,10 @@ export function AddTransactionContainer({ desktop }: AddTransactionContainerProp
   );
 
   const knownPayers = useMemo(() => computeKnownPayers(transactions), [transactions]);
-  /** Cuántos pagos ligados se borrarían junto con el movimiento que se edita. */
-  const linkedPayments = useMemo(() => {
+  /** Los pagos extra ya guardados del ticket que se edita. */
+  const savedExtras = useMemo(() => {
     const editing = transactions.find((t) => t.id === editingId);
-    return editing ? findSplitGroup(transactions, editing)?.extras.length ?? 0 : 0;
+    return editing ? findSplitGroup(transactions, editing)?.extras ?? [] : [];
   }, [transactions, editingId]);
 
   // El setter del store admite `null` (cerrar la hoja lo vacía); la hoja solo
@@ -87,7 +87,7 @@ export function AddTransactionContainer({ desktop }: AddTransactionContainerProp
       benefitPrograms={benefitPrograms}
       knownStores={knownStores}
       knownPayers={knownPayers}
-      linkedPayments={linkedPayments}
+      savedExtras={savedExtras}
       onClose={closeSheet}
       onSave={saveTransaction}
       onDelete={deleteTransaction}

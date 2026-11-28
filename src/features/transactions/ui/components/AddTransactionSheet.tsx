@@ -13,9 +13,10 @@ import { Layers, Link2, Receipt, Split, Trash2, X } from 'lucide-react';
 import { ACCOUNT_SEARCH_THRESHOLD, COLORS } from '../../../../shared/design/tokens';
 import { accountNameMatches } from '../../../../shared/domain/search';
 import type {
-  Account, BenefitProgram, Category, InstallmentPlan, NewBenefitProgram, NewCategory, NewInstallmentPlan,
-  PlanProgress, TransactionType,
+  Account, BenefitProgram, Category, ExpenseTransaction, InstallmentPlan, NewBenefitProgram, NewCategory,
+  NewInstallmentPlan, PlanProgress, TransactionType,
 } from '../../../../shared/domain/types';
+import { formatMoney } from '../../../../shared/domain/money';
 import { AccountChipSearch } from '../../../../shared/ui/account-chips';
 import { BenefitProgramPicker } from '../../../../shared/ui/benefit-program-picker';
 import { CategoryPicker } from '../../../../shared/ui/category-picker';
@@ -27,7 +28,7 @@ import type { BreakdownLineKind } from '../../application/breakdown-lines';
 import { computeBreakdownSummary, emptyBreakdownDraft } from '../../domain/breakdown';
 import type { BreakdownDraft } from '../../domain/breakdown';
 import type { TransactionFormDraft } from '../../domain/form';
-import { assignItem, computeSplitSummary, prunePayments } from '../../domain/split-payment';
+import { assignItem, computeSplitSummary, findRemovedExtras, prunePayments } from '../../domain/split-payment';
 import { BreakdownEditor } from './BreakdownEditor';
 import { paymentLabel, PaymentSplitEditor } from './PaymentSplitEditor';
 
@@ -46,8 +47,9 @@ export type AddTransactionSheetProps = {
   knownStores: string[];
   /** Nombres de quienes ya pagaron algo, como sugerencias. */
   knownPayers: string[];
-  /** Pagos ligados al movimiento que se edita: se borran junto con él. */
-  linkedPayments: number;
+  /** Pagos extra ya guardados del ticket que se edita: borrar el movimiento se
+   *  los lleva, y guardar sin alguno lo elimina (se avisa antes). */
+  savedExtras: ExpenseTransaction[];
   onClose: () => void;
   onSave: (form: TransactionFormDraft) => void;
   onDelete: (id: string) => void;
@@ -84,11 +86,12 @@ const withBreakdown = (f: TransactionFormDraft, breakdown: BreakdownDraft | null
 
 export function AddTransactionSheet({
   formType, editingId, form, setForm, accounts, categories, plans, planProgress, benefitPrograms, knownStores,
-  knownPayers, linkedPayments,
+  knownPayers, savedExtras,
   onClose, onSave, onDelete, onSwitchType, onCreateCategory, onCreatePlan, onCreateBenefitProgram, onAddBreakdownLine,
   onAddPayment, onAutoAllocatePayment, desktop, hideBalances,
 }: AddTransactionSheetProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [fromAccQuery, setFromAccQuery] = useState('');
   const [toAccQuery, setToAccQuery] = useState('');
   const [expenseMode, setExpenseMode] = useState(form && form.installmentPlanId ? 'msi' : 'single');
@@ -177,6 +180,8 @@ export function AddTransactionSheet({
 
   const toOptions = accounts.filter(a => a.id !== form.fromAccountId);
   const accountName = (id: string | undefined) => accounts.find(a => a.id === id)?.name ?? '—';
+  // Guardar así borraría estos movimientos ya guardados: se confirma antes.
+  const removedExtras = findRemovedExtras(savedExtras, formType, form);
 
   return (
     <SheetOverlay onClose={onClose} desktop={desktop}>
@@ -467,13 +472,35 @@ export function AddTransactionSheet({
         {confirmDelete ? (
           <div className="rounded-xl p-3" style={{ backgroundColor: COLORS.expenseSoft }}>
             <p className="text-sm font-medium mb-2" style={{ color: COLORS.expense }}>
-              {linkedPayments === 0
+              {savedExtras.length === 0
                 ? '¿Eliminar este movimiento?'
-                : `¿Eliminar este movimiento y ${linkedPayments === 1 ? 'su otro pago' : `sus otros ${linkedPayments} pagos`}?`}
+                : `¿Eliminar este movimiento y ${savedExtras.length === 1 ? 'su otro pago' : `sus otros ${savedExtras.length} pagos`}?`}
             </p>
             <div className="flex gap-2">
               <button onClick={() => setConfirmDelete(false)} className="flex-1 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text }}>Cancelar</button>
               <button onClick={() => editingId && onDelete(editingId)} className="flex-1 py-2 rounded-lg text-sm font-semibold" style={{ backgroundColor: COLORS.expense, color: COLORS.bg }}>Eliminar</button>
+            </div>
+          </div>
+        ) : confirmRemoval && removedExtras.length > 0 ? (
+          // El `ref` la trae a la vista: es más alta que los botones que sustituye.
+          <div ref={el => el?.scrollIntoView?.({ block: 'nearest' })} className="rounded-xl p-3" style={{ backgroundColor: COLORS.expenseSoft }}>
+            <p className="text-sm font-medium mb-1" style={{ color: COLORS.expense }}>
+              {removedExtras.length === 1 ? 'Al guardar se eliminará este pago:' : `Al guardar se eliminarán estos ${removedExtras.length} pagos:`}
+            </p>
+            <ul className="text-sm mb-1" style={{ color: COLORS.text }}>
+              {removedExtras.map(leg => (
+                <li key={leg.id} className="flex justify-between gap-2">
+                  <span className="truncate">{leg.paidBy || accountName(leg.accountId)}</span>
+                  <span className="font-mono-custom">{formatMoney(leg.amount)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs mb-2" style={{ color: COLORS.textMuted }}>
+              El pago principal quedará por {formatMoney(splitSummary ? splitSummary.mainAmount : parseFloat(form.amount) || 0)}.
+            </p>
+            <div className="flex gap-2">
+              <button onClick={() => setConfirmRemoval(false)} className="flex-1 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text }}>Cancelar</button>
+              <button disabled={!isValid} onClick={() => onSave(form)} className="flex-1 py-2 rounded-lg text-sm font-semibold disabled:opacity-40" style={{ backgroundColor: COLORS.expense, color: COLORS.bg }}>Guardar y eliminar</button>
             </div>
           </div>
         ) : (
@@ -483,7 +510,7 @@ export function AddTransactionSheet({
                 <Trash2 size={18} />
               </button>
             )}
-            <button disabled={!isValid} onClick={() => onSave(form)} className="flex-1 py-3 rounded-xl font-semibold text-sm disabled:opacity-40" style={{ backgroundColor: TYPE_META[formType].color, color: COLORS.bg }}>
+            <button disabled={!isValid} onClick={() => (removedExtras.length > 0 ? setConfirmRemoval(true) : onSave(form))} className="flex-1 py-3 rounded-xl font-semibold text-sm disabled:opacity-40" style={{ backgroundColor: TYPE_META[formType].color, color: COLORS.bg }}>
               {editingId ? 'Guardar cambios' : 'Agregar'}
             </button>
           </div>
