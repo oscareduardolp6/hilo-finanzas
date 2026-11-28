@@ -13,6 +13,25 @@ import { todayIso } from '../../../shared/domain/dates';
 import type { Account, Category, TransactionType } from '../../../shared/domain/types';
 import type { BreakdownDraft } from './breakdown';
 
+/** Lo que un pago extra cubre de un concepto del desglose. `amount: null` = el
+ *  concepto completo (así editar su monto no deja la asignación desfasada). */
+export type PaymentItemRef = {
+  itemId: string;
+  amount: number | null;
+};
+
+/** Un pago extra de un ticket dividido. El pago principal no está aquí: es el
+ *  formulario de siempre, y se queda con el resto. */
+export type PaymentDraft = {
+  /** El id que tendrá su movimiento. */
+  id: string;
+  kind: 'account' | 'person';
+  accountId: string | null;
+  payerName: string;
+  amount: string;
+  items: PaymentItemRef[];
+};
+
 export type TransactionFormDraft = {
   date: string;
   description: string;
@@ -32,6 +51,9 @@ export type TransactionFormDraft = {
   /** El desglose del ticket, opt-in: `null`/ausente = sin desglose. Solo en
    *  gasto simple y transferencia marcada como gasto, nunca en MSI. */
   breakdown?: BreakdownDraft | null;
+  /** Los pagos extra de un ticket dividido: `null`/ausente = sin dividir. Mismas
+   *  condiciones que el desglose. */
+  payments?: PaymentDraft[] | null;
   /* Presentes solo al editar, sembrados desde el movimiento. */
   id?: string;
   type?: TransactionType;

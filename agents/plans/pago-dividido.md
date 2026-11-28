@@ -1,6 +1,6 @@
 # Plan: Pago dividido de un ticket (vales + TDC + otra persona)
 
-Implementa [tasks/pago-dividido.md](../../tasks/pago-dividido.md). **Estado: sin implementar** — si al implementarlo el diseño cambia, actualiza este archivo en el mismo cambio.
+Implementa [tasks/pago-dividido.md](../../tasks/pago-dividido.md). **Estado: implementado.** Lo que cambió respecto al plan original está en "Ajustes al implementar", al final.
 
 ## Contexto
 
@@ -87,3 +87,13 @@ Mantenimiento del borrador: quitar un producto quita sus asignaciones; apagar el
    - `ui/add-transaction.test.tsx` (con `renderFeature`): dividir, agregar pago Vales, "Repartir productos", guardar → piernas; reabrir desde una pierna extra reconstruye el formulario.
 2. `npm test` (los 190 de regresión intactos) y `npm run typecheck`.
 3. Preview: ticket de súper desglosado, pago Vales $X → repartir → ver producto partido; pago "Ana"; principal como transferencia marcada como gasto; revisar saldos, dona de Inicio e historial filtrando por la cuenta de vales. Móvil y escritorio.
+
+## Ajustes al implementar
+- **`BreakdownItem.order`** (nuevo, opcional): las piernas guardan la posición de cada concepto en el ticket completo. Sin él, al reabrir los conceptos salían reordenados (primero los del principal). Solo lo escribe `explodeSplit`; al quitar la división desaparece solo.
+- **`findSplitGroup`** es la única definición de "este movimiento es parte de un ticket": la usan abrir, guardar, borrar y la confirmación de borrado. Devuelve `null` si no hay una pierna principal que admita pagos extra (una versión vieja pudo borrarla, ligarla a MSI o quitarle el tag de gasto); entonces cada pierna se abre y se borra como movimiento suelto, y al guardarla pierde `split`/`paidBy`.
+- **`isPaidByOther`** exige `paidBy` **y** `accountId` vacío: si una versión vieja le asigna cuenta, saldos y evolución coinciden en restarla.
+- `split`/`paidBy` solo se escriben cuando hacen falta: un movimiento sin dividir conserva la forma de antes; uno que deja de estarlo guarda `null`.
+- La validación suma un caso: ningún concepto puede tener asignado más de lo que cuesta (pasa si se baja su monto después de repartir).
+- `appendPayment` quedó en `application/split-lines.ts`; `computeItemShares` y `prunePayments` en `domain/split-payment.ts`.
+- La confirmación de borrado dice "y su otro pago" / "y sus otros N pagos".
+- Desmarcar "Marcar como gasto" en una transferencia dividida y guardar elimina los pagos extra (la transferencia se queda con el total), igual que ya se descarta el desglose.

@@ -60,6 +60,9 @@ export type BreakdownItem = {
   categoryId: string | null;
   size: string | null;
   brand: string | null;
+  /** Solo en las piernas de un ticket dividido: la posición del concepto en el
+   *  ticket completo, para reconstruirlo en el mismo orden. */
+  order?: number;
 };
 
 /** Un descuento del desglose (p. ej. la promoción de Amex en Starbucks). Es
@@ -84,6 +87,14 @@ export type TransactionBreakdown = {
   discounts: BreakdownDiscount[];
 };
 
+/** Liga las "piernas" de un ticket dividido: varios movimientos normales con el
+ *  mismo `groupId`. La principal es la del formulario de siempre; las extra son
+ *  gastos (de otra cuenta, o pagados por otra persona). */
+export type SplitLink = {
+  groupId: string;
+  role: 'main' | 'extra';
+};
+
 type TransactionBase = Stamped & {
   id: string;
   /** ISO `YYYY-MM-DD`; las vistas por mes hacen prefix match sobre esto. */
@@ -101,6 +112,10 @@ export type ExpenseTransaction = TransactionBase & ProductDetails & {
   installmentPlanId?: string | null;
   /** Agregado después: ausente en registros viejos. Nunca junto con MSI. */
   breakdown?: TransactionBreakdown | null;
+  /** Quién pagó, cuando NO fue una cuenta de Hilo: cuenta como gasto pero no
+   *  toca ningún saldo. Con `paidBy`, `accountId` es `''`. */
+  paidBy?: string | null;
+  split?: SplitLink | null;
 };
 
 export type IncomeTransaction = TransactionBase & {
@@ -128,6 +143,8 @@ export type TransferTransaction = TransactionBase & ProductDetails & {
   store?: string | null;
   /** Solo con `taggedAsExpense` y sin MSI. Ausente en registros viejos. */
   breakdown?: TransactionBreakdown | null;
+  /** Solo como pierna principal de un ticket dividido. */
+  split?: SplitLink | null;
 };
 
 export type Transaction = ExpenseTransaction | IncomeTransaction | TransferTransaction;

@@ -26,3 +26,10 @@ export function computeKnownStores(transactions: Transaction[], installmentPlans
   installmentPlans.forEach(p => { if (p.store) set.add(p.store); });
   return Array.from(set).sort((a, b) => a.localeCompare(b));
 }
+
+/** Las otras personas que ya pagaron algo, para sugerir su nombre. */
+export function computeKnownPayers(transactions: Transaction[]): string[] {
+  const set = new Set<string>();
+  transactions.forEach(t => { if (t.type === 'expense' && t.paidBy) set.add(t.paidBy); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+}

@@ -9,7 +9,7 @@
    borrador pero el usuario puede cambiar sin tocarlo. */
 
 import { useEffect, useMemo, useState } from 'react';
-import { Layers, Link2, Receipt, Trash2, X } from 'lucide-react';
+import { Layers, Link2, Receipt, Split, Trash2, X } from 'lucide-react';
 import { ACCOUNT_SEARCH_THRESHOLD, COLORS } from '../../../../shared/design/tokens';
 import { accountNameMatches } from '../../../../shared/domain/search';
 import type {
@@ -25,8 +25,11 @@ import { SheetOverlay } from '../../../../shared/ui/sheet-overlay';
 import { StoreInput } from '../../../../shared/ui/store-input';
 import type { BreakdownLineKind } from '../../application/breakdown-lines';
 import { computeBreakdownSummary, emptyBreakdownDraft } from '../../domain/breakdown';
+import type { BreakdownDraft } from '../../domain/breakdown';
 import type { TransactionFormDraft } from '../../domain/form';
+import { assignItem, computeSplitSummary, prunePayments } from '../../domain/split-payment';
 import { BreakdownEditor } from './BreakdownEditor';
+import { paymentLabel, PaymentSplitEditor } from './PaymentSplitEditor';
 
 type FormUpdater = (f: TransactionFormDraft) => TransactionFormDraft;
 
@@ -41,6 +44,10 @@ export type AddTransactionSheetProps = {
   planProgress: Record<string, PlanProgress>;
   benefitPrograms: BenefitProgram[];
   knownStores: string[];
+  /** Nombres de quienes ya pagaron algo, como sugerencias. */
+  knownPayers: string[];
+  /** Pagos ligados al movimiento que se edita: se borran junto con él. */
+  linkedPayments: number;
   onClose: () => void;
   onSave: (form: TransactionFormDraft) => void;
   onDelete: (id: string) => void;
@@ -50,6 +57,10 @@ export type AddTransactionSheetProps = {
   onCreateBenefitProgram: (program: NewBenefitProgram) => BenefitProgram;
   /** Agrega un concepto o un descuento al desglose (el id lo pone el store). */
   onAddBreakdownLine: (kind: BreakdownLineKind) => void;
+  /** Agrega un pago extra (el id lo pone el store). */
+  onAddPayment: () => void;
+  /** Reparte los productos del desglose a un pago extra. */
+  onAutoAllocatePayment: (paymentId: string) => void;
   desktop?: boolean;
   /** Modo privado: los montos que muestra `InstallmentPlanPicker` se ocultan. */
   hideBalances?: boolean;
@@ -63,10 +74,19 @@ const TYPE_META: Record<TransactionType, { label: string; color: string }> = {
 
 const TYPES: TransactionType[] = ['expense', 'income', 'transfer'];
 
+/** Cambia el desglose y suelta lo que los pagos tenían asignado de conceptos que
+ *  ya no existen. */
+const withBreakdown = (f: TransactionFormDraft, breakdown: BreakdownDraft | null): TransactionFormDraft => ({
+  ...f,
+  breakdown,
+  ...(f.payments ? { payments: prunePayments(f.payments, breakdown) } : {}),
+});
+
 export function AddTransactionSheet({
   formType, editingId, form, setForm, accounts, categories, plans, planProgress, benefitPrograms, knownStores,
-  onClose, onSave, onDelete, onSwitchType, onCreateCategory, onCreatePlan, onCreateBenefitProgram, onAddBreakdownLine, desktop,
-  hideBalances,
+  knownPayers, linkedPayments,
+  onClose, onSave, onDelete, onSwitchType, onCreateCategory, onCreatePlan, onCreateBenefitProgram, onAddBreakdownLine,
+  onAddPayment, onAutoAllocatePayment, desktop, hideBalances,
 }: AddTransactionSheetProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [fromAccQuery, setFromAccQuery] = useState('');
@@ -86,6 +106,11 @@ export function AddTransactionSheet({
   const breakdownSummary = breakdown
     ? computeBreakdownSummary(parseFloat(form?.amount ?? '') || 0, breakdown)
     : null;
+  // El pago dividido aplica en los mismos casos que el desglose.
+  const payments = breakdownAllowed && form ? form.payments ?? null : null;
+  const splitSummary = payments
+    ? computeSplitSummary(parseFloat(form?.amount ?? '') || 0, breakdown, payments)
+    : null;
 
   const isValid = useMemo(() => {
     if (!form) return false;
@@ -98,6 +123,7 @@ export function AddTransactionSheet({
       if (breakdown.discounts.some(d => !(parseFloat(d.amount) > 0))) return false;
       if (!breakdownSummary.isBalanced) return false;
     }
+    if (splitSummary && !splitSummary.isValid) return false;
     if (formType === 'transfer') {
       // Transferir a la misma cuenta no movería nada.
       if (!form.fromAccountId || !form.toAccountId || form.fromAccountId === form.toAccountId) return false;
@@ -113,7 +139,7 @@ export function AddTransactionSheet({
     if (formType === 'expense' && expenseMode === 'msi' && !form.installmentPlanId) return false;
     if (!form.accountId || !form.categoryId) return false;
     return true;
-  }, [form, formType, expenseMode, breakdown, breakdownSummary]);
+  }, [form, formType, expenseMode, breakdown, breakdownSummary, splitSummary]);
 
   if (!form) return null;
 
@@ -150,6 +176,7 @@ export function AddTransactionSheet({
   };
 
   const toOptions = accounts.filter(a => a.id !== form.fromAccountId);
+  const accountName = (id: string | undefined) => accounts.find(a => a.id === id)?.name ?? '—';
 
   return (
     <SheetOverlay onClose={onClose} desktop={desktop}>
@@ -244,7 +271,7 @@ export function AddTransactionSheet({
 
       {formType === 'expense' && (
         <div className="px-5 mt-5">
-          <button onClick={() => { const next = expenseMode === 'msi' ? 'single' : 'msi'; setExpenseMode(next); if (next === 'single') setForm(f => ({ ...f, installmentPlanId: null })); else setForm(f => ({ ...f, breakdown: null })); }} className="w-full flex items-center justify-between p-3 rounded-xl" style={{ backgroundColor: COLORS.surfaceAlt }}>
+          <button onClick={() => { const next = expenseMode === 'msi' ? 'single' : 'msi'; setExpenseMode(next); if (next === 'single') setForm(f => ({ ...f, installmentPlanId: null })); else setForm(f => ({ ...f, breakdown: null, payments: null })); }} className="w-full flex items-center justify-between p-3 rounded-xl" style={{ backgroundColor: COLORS.surfaceAlt }}>
             <div className="flex items-center gap-2">
               <Layers size={16} style={{ color: COLORS.accent }} />
               <span className="text-sm font-medium" style={{ color: COLORS.text }}>Vincular a un plan de MSI</span>
@@ -292,7 +319,7 @@ export function AddTransactionSheet({
                 <button onClick={() => { setExpenseMode('single'); setForm(f => ({ ...f, installmentPlanId: null })); }} className="flex-1 py-1.5 rounded-lg text-xs font-semibold" style={{ backgroundColor: expenseMode === 'single' ? COLORS.accent : 'transparent', color: expenseMode === 'single' ? COLORS.bg : COLORS.textMuted }}>
                   Gasto único
                 </button>
-                <button onClick={() => { setExpenseMode('msi'); setForm(f => ({ ...f, breakdown: null })); }} className="flex-1 py-1.5 rounded-lg text-xs font-semibold" style={{ backgroundColor: expenseMode === 'msi' ? COLORS.accent : 'transparent', color: expenseMode === 'msi' ? COLORS.bg : COLORS.textMuted }}>
+                <button onClick={() => { setExpenseMode('msi'); setForm(f => ({ ...f, breakdown: null, payments: null })); }} className="flex-1 py-1.5 rounded-lg text-xs font-semibold" style={{ backgroundColor: expenseMode === 'msi' ? COLORS.accent : 'transparent', color: expenseMode === 'msi' ? COLORS.bg : COLORS.textMuted }}>
                   Pago de MSI
                 </button>
               </div>
@@ -325,7 +352,7 @@ export function AddTransactionSheet({
 
       {breakdownAllowed && (
         <div className="px-5 mt-5">
-          <button onClick={() => setForm(f => ({ ...f, breakdown: f.breakdown ? null : emptyBreakdownDraft() }))} className="w-full flex items-center justify-between p-3 rounded-xl" style={{ backgroundColor: COLORS.surfaceAlt }}>
+          <button onClick={() => setForm(f => withBreakdown(f, f.breakdown ? null : emptyBreakdownDraft()))} className="w-full flex items-center justify-between p-3 rounded-xl" style={{ backgroundColor: COLORS.surfaceAlt }}>
             <div className="flex items-center gap-2">
               <Receipt size={16} style={{ color: COLORS.accent }} />
               <span className="text-sm font-medium" style={{ color: COLORS.text }}>Desglosar ticket</span>
@@ -342,7 +369,9 @@ export function AddTransactionSheet({
               expenseCategories={expenseCats}
               benefitPrograms={benefitPrograms}
               accounts={accounts}
-              onChange={(next) => setForm(f => ({ ...f, breakdown: next }))}
+              onChange={(next) => setForm(f => withBreakdown(f, next))}
+              payments={payments?.map((p, i) => ({ ...p, label: paymentLabel(p, i, accounts) }))}
+              onAssignItem={(itemId, paymentId) => setForm(f => (f.payments ? { ...f, payments: assignItem(f.payments, itemId, paymentId) } : f))}
               onAddItem={() => onAddBreakdownLine('item')}
               onAddDiscount={() => onAddBreakdownLine('discount')}
               onCreateBenefitProgram={onCreateBenefitProgram}
@@ -350,6 +379,41 @@ export function AddTransactionSheet({
           ) : (
             <p className="text-xs mt-2 px-1" style={{ color: COLORS.textFaint }}>
               Reparte el total entre conceptos (cada uno con su categoría) y registra descuentos como ahorro. Lo que no desgloses queda como "Sin especificar".
+            </p>
+          )}
+        </div>
+      )}
+
+      {breakdownAllowed && (
+        <div className="px-5 mt-5">
+          <button onClick={() => (payments ? setForm(f => ({ ...f, payments: null })) : onAddPayment())} className="w-full flex items-center justify-between p-3 rounded-xl" style={{ backgroundColor: COLORS.surfaceAlt }}>
+            <div className="flex items-center gap-2">
+              <Split size={16} style={{ color: COLORS.accent }} />
+              <span className="text-sm font-medium" style={{ color: COLORS.text }}>Dividir el pago</span>
+            </div>
+            <div className="w-10 h-6 rounded-full relative transition-colors" style={{ backgroundColor: payments ? COLORS.accent : COLORS.border }}>
+              <div className="w-5 h-5 rounded-full absolute top-0.5 transition-all" style={{ backgroundColor: COLORS.bg, left: payments ? 18 : 2 }} />
+            </div>
+          </button>
+          {payments && splitSummary ? (
+            <PaymentSplitEditor
+              payments={payments}
+              summary={splitSummary}
+              mainLabel={formType === 'transfer'
+                ? `${accountName(form.fromAccountId)} → ${accountName(form.toAccountId)}`
+                : accountName(form.accountId)}
+              accounts={accounts}
+              knownPayers={knownPayers}
+              hasBreakdown={!!breakdown}
+              canAllocate={!!breakdown && breakdown.items.length > 0}
+              breakdownOverflows={breakdownSummary ? !breakdownSummary.isBalanced : false}
+              onChange={(next) => setForm(f => ({ ...f, payments: next }))}
+              onAdd={onAddPayment}
+              onAutoAllocate={onAutoAllocatePayment}
+            />
+          ) : (
+            <p className="text-xs mt-2 px-1" style={{ color: COLORS.textFaint }}>
+              Para un ticket que se paga con varias cosas (vales, tarjeta, otra persona). Cada cuenta solo pierde lo que pagó.
             </p>
           )}
         </div>
@@ -402,7 +466,11 @@ export function AddTransactionSheet({
       <div className="px-5 mt-6 mb-6">
         {confirmDelete ? (
           <div className="rounded-xl p-3" style={{ backgroundColor: COLORS.expenseSoft }}>
-            <p className="text-sm font-medium mb-2" style={{ color: COLORS.expense }}>¿Eliminar este movimiento?</p>
+            <p className="text-sm font-medium mb-2" style={{ color: COLORS.expense }}>
+              {linkedPayments === 0
+                ? '¿Eliminar este movimiento?'
+                : `¿Eliminar este movimiento y ${linkedPayments === 1 ? 'su otro pago' : `sus otros ${linkedPayments} pagos`}?`}
+            </p>
             <div className="flex gap-2">
               <button onClick={() => setConfirmDelete(false)} className="flex-1 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text }}>Cancelar</button>
               <button onClick={() => editingId && onDelete(editingId)} className="flex-1 py-2 rounded-lg text-sm font-semibold" style={{ backgroundColor: COLORS.expense, color: COLORS.bg }}>Eliminar</button>

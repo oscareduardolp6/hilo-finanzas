@@ -166,3 +166,13 @@ describe('subtractMonthsIso', () => {
     expect(subtractMonthsIso('2024-03-31', 1)).toBe('2024-02-29');
   });
 });
+
+describe('ticket dividido', () => {
+  it('lo que pagó otra persona no baja la evolución del saldo', () => {
+    const deAna = { ...gasto('g2', '2026-06-02', 300), accountId: '', paidBy: 'Ana' } as Transaction;
+
+    const s = computeBalanceSeries([efectivo], [gasto('g', '2026-06-02', 100), deAna], '1m', HOY);
+
+    expect(s.endBalance).toBe(900);
+  });
+});

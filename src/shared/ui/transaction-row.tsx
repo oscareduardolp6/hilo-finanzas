@@ -4,11 +4,12 @@
    Compacta a propósito — los detalles de producto (`size`/`brand`/`quantity`)
    NO se muestran aquí, solo al abrir el movimiento. */
 
-import { ArrowRightLeft, Layers, Receipt } from 'lucide-react';
+import { ArrowRightLeft, Layers, Receipt, Split } from 'lucide-react';
 import { IconFor } from '../design/icons';
 import { COLORS } from '../design/tokens';
 import { computeTransactionSavings, getBreakdown } from '../domain/breakdown';
 import { formatMoney } from '../domain/money';
+import { getSplit, isPaidByOther } from '../domain/split';
 import type { Account, Category, InstallmentPlan, Transaction } from '../domain/types';
 import { highlightMatch } from './highlight';
 
@@ -41,6 +42,17 @@ function BreakdownBadge({ txn, hideBalances }: { txn: Transaction; hideBalances?
       {savings > 0 && (
         <span className="text-xs font-medium" style={{ color: COLORS.income }}>· Ahorro {formatMoney(savings, hideBalances)}</span>
       )}
+    </div>
+  );
+}
+
+/** La marca de "es una parte de un ticket dividido": cada pago tiene su fila. */
+function SplitBadge({ txn }: { txn: Transaction }) {
+  if (!getSplit(txn)) return null;
+  return (
+    <div className="flex items-center gap-1.5 mt-1 pl-2" style={{ borderLeft: `2px dashed ${COLORS.textMuted}` }}>
+      <Split size={12} style={{ color: COLORS.textMuted }} />
+      <span className="text-xs font-medium" style={{ color: COLORS.textMuted }}>Pago dividido</span>
     </div>
   );
 }
@@ -81,12 +93,15 @@ export function TransactionRow({ txn, accounts, categories, plans, query, hideBa
             </div>
           )}
           <BreakdownBadge txn={txn} hideBalances={hideBalances} />
+          <SplitBadge txn={txn} />
         </div>
       </button>
     );
   }
 
   const acc = accById(txn.accountId);
+  // Quién pagó: la cuenta, o la otra persona (que no es una cuenta de Hilo).
+  const payer = txn.type === 'expense' && isPaidByOther(txn) ? `Pagó ${txn.paidBy}` : acc ? acc.name : '';
   const cat = categories.find(c => c.id === txn.categoryId);
   const Icon = IconFor(cat ? cat.icon : null);
   const isExpense = txn.type === 'expense';
@@ -106,7 +121,7 @@ export function TransactionRow({ txn, accounts, categories, plans, query, hideBa
             {hideBalances ? '' : (isExpense ? '-' : '+')}{formatMoney(txn.amount, hideBalances)}
           </p>
         </div>
-        <p className="text-xs mt-0.5 truncate" style={{ color: COLORS.textMuted }}>{cat ? cat.name : ''}{cat && acc ? ' · ' : ''}{acc ? acc.name : ''}{store ? <> · {highlightMatch(store, query)}</> : ''}</p>
+        <p className="text-xs mt-0.5 truncate" style={{ color: COLORS.textMuted }}>{cat ? cat.name : ''}{cat && payer ? ' · ' : ''}{payer}{store ? <> · {highlightMatch(store, query)}</> : ''}</p>
         {plan && (
           <div className="flex items-center gap-1.5 mt-1.5 pl-2" style={{ borderLeft: `2px dashed ${COLORS.accent}` }}>
             <Layers size={12} style={{ color: COLORS.accent }} />
@@ -114,6 +129,7 @@ export function TransactionRow({ txn, accounts, categories, plans, query, hideBa
           </div>
         )}
         <BreakdownBadge txn={txn} hideBalances={hideBalances} />
+        <SplitBadge txn={txn} />
       </div>
     </button>
   );

@@ -108,3 +108,13 @@ describe('computeCategoryTotals con desglose', () => {
     expect(computeCategoryTotals([raro], [comida, regalos]).map(t => t.id)).toEqual(['comida']);
   });
 });
+
+describe('ticket dividido', () => {
+  it('la parte de otra persona sí cuenta como gasto y suma a su categoría', () => {
+    const deAna = { ...gasto(40, 'comida'), accountId: '', paidBy: 'Ana' } as Transaction;
+    const txns = [gasto(100, 'comida'), deAna];
+
+    expect(computeTotalExpense(txns)).toBe(140);
+    expect(computeCategoryTotals(txns, [comida])).toMatchObject([{ id: 'comida', total: 140 }]);
+  });
+});

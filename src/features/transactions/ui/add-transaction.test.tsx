@@ -6,7 +6,7 @@
    — los pone el caso de uso desde `deps.idGenerator`. */
 
 import { describe, it, expect } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { Account, Category, Transaction } from '../../../shared/domain/types';
 import { AHORA, renderFeature } from '../../../test/render-feature';
 import { AddTransactionContainer } from './containers/AddTransactionContainer';
@@ -270,5 +270,128 @@ describe('desglose de ticket', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(store.getState().transactions[0]).toMatchObject({ id: 't1', breakdown: null });
+  });
+});
+
+describe('pago dividido', () => {
+  const vales: Account = {
+    id: 'acc_3', name: 'Vales', type: 'otro', color: '#3F9C8B', initialBalance: 500, createdAt: 1, updatedAt: 1,
+  };
+
+  /** Con consecutivo: concepto, pago y movimientos necesitan ids distintos. */
+  async function abrir() {
+    let n = 0;
+    const ctx = await renderFeature(<AddTransactionContainer />, {
+      state: { ...state, accounts: [efectivo, nu, vales] },
+      deps: { idGenerator: (prefix?: string) => `${prefix ?? 'id'}_${++n}` },
+    });
+    ctx.store.getState().openAddSheet('expense');
+    await screen.findByText('Nuevo movimiento');
+    return ctx;
+  }
+
+  async function agregarConcepto(user: Awaited<ReturnType<typeof abrir>>['user'], nombre: string, total: string) {
+    await user.click(screen.getByRole('button', { name: /Agregar concepto/ }));
+    await user.type(screen.getByPlaceholderText('Ej. Nigiris'), nombre);
+    await user.type(screen.getByLabelText('Total del concepto'), total);
+  }
+
+  it('dividir, repartir productos y guardar crea las piernas; reabrir una reconstruye el ticket', async () => {
+    const { user, store } = await abrir();
+
+    await user.type(screen.getByPlaceholderText('0.00'), '100');
+    await user.click(screen.getByRole('button', { name: /Desglosar ticket/ }));
+    await agregarConcepto(user, 'Leche', '30');
+    await agregarConcepto(user, 'Queso', '70');
+
+    await user.click(screen.getByRole('button', { name: 'Dividir el pago' }));
+    const tarjeta = screen.getByRole('group', { name: /^Pago:/ });
+    // Sin monto ni pagador no se puede guardar.
+    expect(screen.getByRole('button', { name: 'Agregar' })).toBeDisabled();
+
+    await user.click(within(tarjeta).getByRole('button', { name: 'Vales' }));
+    await user.type(within(tarjeta).getByLabelText('Monto del pago'), '50');
+    expect(screen.getByTestId('main-payment-amount')).toHaveTextContent('$50.00');
+    // El desglose cubre todo el total: hay que asignarle productos al pago.
+    expect(screen.getByRole('alert')).toHaveTextContent('Faltan conceptos por asignar');
+
+    await user.click(within(tarjeta).getByRole('button', { name: /Repartir productos/ }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(tarjeta).toHaveTextContent('Asignado $50.00 de $50.00');
+    // La leche completa y $20 del queso.
+    expect(screen.getByText('Vales $20.00 · Principal $50.00')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Agregar' }));
+
+    expect(store.getState().transactions).toMatchObject([
+      { amount: 50, accountId: 'acc_1', split: { role: 'main' }, breakdown: { items: [{ description: 'Queso', amount: 50 }] } },
+      { amount: 50, accountId: 'acc_3', split: { role: 'extra' }, breakdown: { items: [{ description: 'Leche', amount: 30 }, { description: 'Queso', amount: 20 }] } },
+    ]);
+    const antes = store.getState().transactions;
+
+    store.getState().openEditSheet(antes[1]!);
+
+    expect(await screen.findByText('Editar gasto')).toBeInTheDocument();
+    expect(screen.getAllByPlaceholderText('0.00')[0]).toHaveValue(100);
+    expect(screen.getByTestId('main-payment-amount')).toHaveTextContent('$50.00');
+    expect(screen.getByRole('button', { name: /Editar concepto Queso/ })).toHaveTextContent('$70.00');
+    expect(store.getState().editingId).toBe(antes[0]!.id);
+
+    // Guardar sin tocar nada deja las mismas piernas.
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(store.getState().transactions).toEqual(antes);
+    expect(store.getState().tombstones).toEqual([]);
+  });
+
+  it('asignar a mano un concepto a otra persona', async () => {
+    const { user, store } = await abrir();
+
+    await user.type(screen.getByPlaceholderText('0.00'), '100');
+    await user.click(screen.getByRole('button', { name: /Desglosar ticket/ }));
+    await agregarConcepto(user, 'Vino', '40');
+
+    await user.click(screen.getByRole('button', { name: 'Dividir el pago' }));
+    const tarjeta = screen.getByRole('group', { name: /^Pago:/ });
+    await user.click(within(tarjeta).getByRole('button', { name: 'Otra persona' }));
+    await user.type(within(tarjeta).getByLabelText('Nombre de quien pagó'), 'Ana');
+    await user.type(within(tarjeta).getByLabelText('Monto del pago'), '40');
+    // El concepto sigue abierto: ahí se elige quién lo pagó.
+    await user.click(screen.getByRole('button', { name: 'Ana' }));
+    await user.click(screen.getByRole('button', { name: 'Agregar' }));
+
+    expect(store.getState().transactions).toMatchObject([
+      { amount: 60, accountId: 'acc_1', breakdown: null },
+      { amount: 40, accountId: '', paidBy: 'Ana', breakdown: { items: [{ description: 'Vino', amount: 40 }] } },
+    ]);
+  });
+
+  it('borrar avisa de los pagos ligados y se lleva el ticket completo', async () => {
+    const { user, store } = await abrir();
+
+    await user.type(screen.getByPlaceholderText('0.00'), '100');
+    await user.click(screen.getByRole('button', { name: 'Dividir el pago' }));
+    const tarjeta = screen.getByRole('group', { name: /^Pago:/ });
+    await user.click(within(tarjeta).getByRole('button', { name: 'Vales' }));
+    await user.type(within(tarjeta).getByLabelText('Monto del pago'), '40');
+    await user.click(screen.getByRole('button', { name: 'Agregar' }));
+
+    store.getState().openEditSheet(store.getState().transactions[1]!);
+    await screen.findByText('Editar gasto');
+    await user.click(screen.getByRole('button', { name: 'Eliminar movimiento' }));
+    expect(screen.getByText('¿Eliminar este movimiento y su otro pago?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Eliminar' }));
+
+    expect(store.getState().transactions).toEqual([]);
+    expect(store.getState().tombstones).toHaveLength(2);
+  });
+
+  it('vincular a MSI suelta la división', async () => {
+    const { user, store } = await abrir();
+
+    await user.click(screen.getByRole('button', { name: 'Dividir el pago' }));
+    await user.click(screen.getByRole('button', { name: /Vincular a un plan de MSI/ }));
+
+    expect(store.getState().form?.payments).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dividir el pago' })).not.toBeInTheDocument();
   });
 });

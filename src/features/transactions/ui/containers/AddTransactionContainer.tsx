@@ -11,7 +11,8 @@ import { useCallback, useMemo } from 'react';
 import { useHiloStore } from '../../../../app/store-context';
 import { computePlanProgress } from '../../../installments/domain/progress';
 import type { TransactionFormDraft } from '../../domain/form';
-import { computeKnownStores } from '../../domain/queries';
+import { computeKnownPayers, computeKnownStores } from '../../domain/queries';
+import { findSplitGroup } from '../../domain/split-payment';
 import { selectForm, selectSheetOpen } from '../../store/selectors';
 import { AddTransactionSheet } from '../components/AddTransactionSheet';
 
@@ -41,6 +42,8 @@ export function AddTransactionContainer({ desktop }: AddTransactionContainerProp
   const createPlan = useHiloStore((s) => s.createPlan);
   const createProgram = useHiloStore((s) => s.createProgram);
   const addBreakdownLine = useHiloStore((s) => s.addBreakdownLine);
+  const addPayment = useHiloStore((s) => s.addPayment);
+  const autoAllocatePayment = useHiloStore((s) => s.autoAllocatePayment);
 
   // `useMemo` y no selectores: ambos derivan colecciones nuevas y zustand v5
   // compara por identidad. Son los mismos memos que tenía `App`.
@@ -52,6 +55,13 @@ export function AddTransactionContainer({ desktop }: AddTransactionContainerProp
     () => computeKnownStores(transactions, installmentPlans),
     [transactions, installmentPlans],
   );
+
+  const knownPayers = useMemo(() => computeKnownPayers(transactions), [transactions]);
+  /** Cuántos pagos ligados se borrarían junto con el movimiento que se edita. */
+  const linkedPayments = useMemo(() => {
+    const editing = transactions.find((t) => t.id === editingId);
+    return editing ? findSplitGroup(transactions, editing)?.extras.length ?? 0 : 0;
+  }, [transactions, editingId]);
 
   // El setter del store admite `null` (cerrar la hoja lo vacía); la hoja solo
   // actualiza sobre un borrador presente. Este guard concilia las dos firmas sin
@@ -76,6 +86,8 @@ export function AddTransactionContainer({ desktop }: AddTransactionContainerProp
       planProgress={planProgress}
       benefitPrograms={benefitPrograms}
       knownStores={knownStores}
+      knownPayers={knownPayers}
+      linkedPayments={linkedPayments}
       onClose={closeSheet}
       onSave={saveTransaction}
       onDelete={deleteTransaction}
@@ -84,6 +96,8 @@ export function AddTransactionContainer({ desktop }: AddTransactionContainerProp
       onCreatePlan={createPlan}
       onCreateBenefitProgram={createProgram}
       onAddBreakdownLine={addBreakdownLine}
+      onAddPayment={addPayment}
+      onAutoAllocatePayment={autoAllocatePayment}
       desktop={desktop}
       hideBalances={hideBalances}
     />

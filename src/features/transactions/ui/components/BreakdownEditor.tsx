@@ -16,6 +16,8 @@ import { formatMoney } from '../../../../shared/domain/money';
 import type { Account, BenefitProgram, Category, NewBenefitProgram } from '../../../../shared/domain/types';
 import { BenefitProgramPicker } from '../../../../shared/ui/benefit-program-picker';
 import { patchItemDraft } from '../../domain/breakdown';
+import type { PaymentDraft } from '../../domain/form';
+import { computeItemShares } from '../../domain/split-payment';
 import type {
   BreakdownDiscountDraft, BreakdownDraft, BreakdownItemDraft, BreakdownSummary,
 } from '../../domain/breakdown';
@@ -32,6 +34,11 @@ export type BreakdownEditorProps = {
   onAddItem: () => void;
   onAddDiscount: () => void;
   onCreateBenefitProgram: (program: NewBenefitProgram) => BenefitProgram;
+  /** Los pagos extra de un ticket dividido, ya con su nombre. Con ellos, cada
+   *  concepto muestra y deja elegir con qué se pagó. */
+  payments?: (PaymentDraft & { label: string })[] | undefined;
+  /** `null` = el pago principal. */
+  onAssignItem?: (itemId: string, paymentId: string | null) => void;
 };
 
 const inputStyle = { backgroundColor: COLORS.elevated, color: COLORS.text, border: `1px solid ${COLORS.border}` };
@@ -74,7 +81,7 @@ function CategoryChips({ categories, selectedId, parent, onSelect }: {
 
 export function BreakdownEditor({
   breakdown, summary, parentCategory, expenseCategories, benefitPrograms, accounts,
-  onChange, onAddItem, onAddDiscount, onCreateBenefitProgram,
+  onChange, onAddItem, onAddDiscount, onCreateBenefitProgram, payments, onAssignItem,
 }: BreakdownEditorProps) {
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -103,13 +110,25 @@ export function BreakdownEditor({
         const cat = catById(item.categoryId);
         const Icon = IconFor(cat ? cat.icon : null);
         const open = openId === item.id;
+        const shares = payments?.length ? computeItemShares(item, payments) : [];
+        // Quién paga el concepto completo (`null` = principal); `undefined` si
+        // está partido o no hay pago dividido.
+        const solePayer = shares.length === 1 ? shares[0]!.paymentId : undefined;
+        const payerName = (id: string | null) => (id === null ? 'Principal' : payments?.find(p => p.id === id)?.label ?? '');
+        // Lo del principal es lo normal: no se anota.
+        const sharesText = shares.length > 1
+          ? shares.map(s => `${payerName(s.paymentId)} ${formatMoney(s.amount)}`).join(' · ')
+          : solePayer ? payerName(solePayer) : null;
         return (
           <div key={item.id} className="rounded-xl" style={{ backgroundColor: COLORS.surfaceAlt, border: `1px solid ${open ? COLORS.accent : COLORS.border}` }}>
             <button onClick={() => toggle(item.id)} aria-label={`Editar concepto ${item.description || 'sin nombre'}`} className="w-full flex items-center gap-2 px-3 py-2 text-left">
               <Icon size={14} style={{ color: cat ? cat.color : COLORS.textMuted }} />
-              <span className="flex-1 truncate text-sm" style={{ color: item.description ? COLORS.text : COLORS.textFaint }}>
-                {item.description || 'Concepto sin nombre'}
-                {item.quantity ? <span style={{ color: COLORS.textMuted }}> · {item.quantity} ×</span> : null}
+              <span className="flex-1 min-w-0">
+                <span className="block truncate text-sm" style={{ color: item.description ? COLORS.text : COLORS.textFaint }}>
+                  {item.description || 'Concepto sin nombre'}
+                  {item.quantity ? <span style={{ color: COLORS.textMuted }}> · {item.quantity} ×</span> : null}
+                </span>
+                {sharesText && <span className="block truncate text-xs" style={{ color: COLORS.accent }}>{sharesText}</span>}
               </span>
               <span className="font-mono-custom text-sm" style={{ color: COLORS.text }}>{formatMoney(toNumber(item.amount))}</span>
               {open ? <ChevronUp size={14} style={{ color: COLORS.textMuted }} /> : <ChevronDown size={14} style={{ color: COLORS.textMuted }} />}
@@ -143,6 +162,21 @@ export function BreakdownEditor({
                   <p className={labelClass} style={{ color: COLORS.textMuted }}>Categoría</p>
                   <CategoryChips categories={expenseCategories} selectedId={item.categoryId} parent={parentCategory} onSelect={(id) => patchItem(item.id, i => ({ ...i, categoryId: id }))} />
                 </div>
+                {payments && payments.length > 0 && (
+                  <div>
+                    <p className={labelClass} style={{ color: COLORS.textMuted }}>Pagado con</p>
+                    <div className="flex gap-1.5 overflow-x-auto hilo-scroll pb-1">
+                      {[{ id: null, label: 'Principal' }, ...payments].map(p => {
+                        const isSel = solePayer === p.id;
+                        return (
+                          <button key={p.id ?? 'principal'} aria-pressed={isSel} onClick={() => onAssignItem?.(item.id, p.id)} className="shrink-0 px-2.5 py-1 rounded-lg border text-xs font-medium" style={{ borderColor: isSel ? COLORS.accent : COLORS.border, backgroundColor: isSel ? COLORS.accentSoft : 'transparent', color: COLORS.text }}>
+                            {p.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <p className={labelClass} style={{ color: COLORS.textMuted }}>Tamaño</p>

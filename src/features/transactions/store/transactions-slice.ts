@@ -14,14 +14,17 @@ import { appendBreakdownLine } from '../application/breakdown-lines';
 import type { BreakdownLineKind } from '../application/breakdown-lines';
 import { deleteTransaction, resetTransactions } from '../application/delete-transaction';
 import { saveTransaction } from '../application/save-transaction';
+import { appendPayment } from '../application/split-lines';
 import { breakdownToDraft } from '../domain/breakdown';
 import { initialFormState } from '../domain/form';
 import type { TransactionFormDraft } from '../domain/form';
+import { allocatePayment, findSplitGroup, implodeSplit } from '../domain/split-payment';
 
 export type TransactionsSlice = {
   /** Abre la hoja en blanco para el tipo dado. */
   openAddSheet: (type: TransactionType) => void;
-  /** Abre la hoja sembrada con un movimiento existente. */
+  /** Abre la hoja sembrada con un movimiento existente. Si es una pierna de un
+   *  ticket dividido, abre el ticket completo. */
   openEditSheet: (txn: Transaction) => void;
   /** Abre la hoja de alta con un borrador ya lleno (p. ej. el de un ticket
    *  escaneado). No sabe de dónde viene: solo que aún no es un movimiento. */
@@ -33,6 +36,10 @@ export type TransactionsSlice = {
   /** Agrega un renglón o un descuento vacío al desglose del borrador (lo abre
    *  si no había). El id lo pone el caso de uso. */
   addBreakdownLine: (kind: BreakdownLineKind) => void;
+  /** Agrega un pago extra al borrador (empieza a dividirlo si no lo estaba). */
+  addPayment: () => void;
+  /** Reparte los productos del desglose a un pago, hasta cubrir su monto. */
+  autoAllocatePayment: (paymentId: string) => void;
 
   saveTransaction: (payload: TransactionFormDraft) => void;
   deleteTransaction: (id: string) => void;
@@ -58,6 +65,16 @@ export const createTransactionsSlice =
     },
 
     openEditSheet: (txn) => {
+      const group = findSplitGroup(get().transactions, txn);
+      if (group) {
+        set({
+          editingId: group.main.id,
+          formType: group.main.type,
+          form: implodeSplit(group),
+          sheetOpen: true,
+        });
+        return;
+      }
       // El desglose guardado lleva números; el borrador, strings de input. Un
       // ingreso no lleva desglose y su borrador no gana la clave.
       const { breakdown, ...rest } = txn as Transaction & { breakdown?: TransactionBreakdown | null };
@@ -100,7 +117,8 @@ export const createTransactionsSlice =
           store: form.store,
           categoryId: form.categoryId || fresh.categoryId,
           breakdown: form.breakdown ?? null,
-          ...(type === 'transfer' && form.breakdown ? { taggedAsExpense: true } : {}),
+          ...(form.payments ? { payments: form.payments } : {}),
+          ...(type === 'transfer' && (form.breakdown || form.payments) ? { taggedAsExpense: true } : {}),
         });
       }
       set({ formType: type, form: next });
@@ -112,10 +130,30 @@ export const createTransactionsSlice =
       set({ form: runRIO(appendBreakdownLine(form, kind), deps) });
     },
 
+    addPayment: () => {
+      const { form } = get();
+      if (!form) return;
+      set({ form: runRIO(appendPayment(form), deps) });
+    },
+
+    autoAllocatePayment: (paymentId) => {
+      const { form } = get();
+      if (!form) return;
+      set({ form: allocatePayment(form, paymentId) });
+    },
+
     saveTransaction: (payload) => {
-      const { transactions, formType, editingId } = get();
-      const result = runRIO(saveTransaction({ transactions, formType, editingId }, payload), deps);
-      set({ transactions: result.transactions, toast: result.toast, ...sheetClosed });
+      const { transactions, tombstones, formType, editingId } = get();
+      const result = runRIO(
+        saveTransaction({ transactions, tombstones, formType, editingId }, payload),
+        deps,
+      );
+      set({
+        transactions: result.transactions,
+        tombstones: result.tombstones,
+        toast: result.toast,
+        ...sheetClosed,
+      });
     },
 
     deleteTransaction: (id) => {

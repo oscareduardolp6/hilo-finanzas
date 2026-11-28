@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 import type { Transaction } from '../../../shared/domain/types';
-import { accountHasTransactions } from './balance';
+import { accountHasTransactions, computeBalances } from './balance';
 
 const gasto = {
   id: 't1', type: 'expense', date: '2026-01-01', amount: 20, description: 'x',
@@ -29,5 +29,13 @@ describe('accountHasTransactions', () => {
 
   it('sin movimientos, ninguna cuenta está en uso', () => {
     expect(accountHasTransactions('acc_1', [])).toBe(false);
+  });
+});
+
+describe('ticket dividido', () => {
+  it('lo que pagó otra persona no mueve el saldo de ninguna cuenta', () => {
+    const deAna = { ...gasto, id: 't3', accountId: '', paidBy: 'Ana' } as Transaction;
+
+    expect(computeBalances([{ id: 'acc_1', initialBalance: 100 }], [gasto, deAna])).toEqual({ acc_1: 80 });
   });
 });

@@ -8,6 +8,7 @@
    una cuenta y entran a otra, incluso las marcadas como gasto). No hace falta
    ningún campo nuevo ni migración. */
 
+import { isPaidByOther } from '../../../shared/domain/split';
 import type { Account, Transaction } from '../../../shared/domain/types';
 
 export type EvolutionRangeId = '1m' | '3m' | '6m' | '1y' | '2y' | '3y' | 'all';
@@ -96,7 +97,8 @@ export function subtractMonthsIso(iso: string, months: number): string {
 function balanceDelta(t: Transaction): number {
   const amount = Number(t.amount) || 0;
   if (t.type === 'income') return amount;
-  if (t.type === 'expense') return -amount;
+  // Lo que pagó otra persona es gasto, pero no salió de ninguna cuenta.
+  if (t.type === 'expense') return isPaidByOther(t) ? 0 : -amount;
   return 0;
 }
 

@@ -5,6 +5,7 @@
 import type { ReaderIO } from 'fp-ts/ReaderIO';
 import type { Deps } from '../../../app/dependencies';
 import type { Tombstone, Transaction } from '../../../shared/domain/types';
+import { findSplitGroup } from '../domain/split-payment';
 
 export type DeleteTransactionResult = {
   transactions: Transaction[];
@@ -17,14 +18,22 @@ export type TransactionsState = {
   tombstones: Tombstone[];
 };
 
+/** Borrar una pierna de un ticket dividido borra el ticket entero: una lápida
+ *  por pierna. */
 export const deleteTransaction =
   (state: TransactionsState, id: string): ReaderIO<Deps, DeleteTransactionResult> =>
   (deps) =>
-  () => ({
-    transactions: state.transactions.filter((t) => t.id !== id),
-    tombstones: [...state.tombstones, { id, deletedAt: deps.clock() }],
-    toast: 'Movimiento eliminado',
-  });
+  () => {
+    const txn = state.transactions.find((t) => t.id === id);
+    const group = txn ? findSplitGroup(state.transactions, txn) : null;
+    const ids = group ? [...new Set([id, group.main.id, ...group.extras.map((t) => t.id)])] : [id];
+    const now = deps.clock();
+    return {
+      transactions: state.transactions.filter((t) => !ids.includes(t.id)),
+      tombstones: [...state.tombstones, ...ids.map((x) => ({ id: x, deletedAt: now }))],
+      toast: 'Movimiento eliminado',
+    };
+  };
 
 /** Borra TODOS los movimientos (el botón de Ajustes). Una lápida por cada uno,
  *  todas con el mismo instante. */
