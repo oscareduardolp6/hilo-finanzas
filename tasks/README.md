@@ -35,6 +35,7 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | [Agregar testing](testing.md) | 8 | Implementada |
 | [Buscador de cuentas](buscador-de-cuentas.md) | 9 | Implementada |
 | [Input de voz tipo "Ramble" para registrar gastos](captura-por-voz.md) | 10 | Pendiente |
+| [Módulo de inteligencia: análisis con IA de los últimos 6 meses](modulo-inteligencia.md) | 10 | Pendiente |
 | [Acceso rápido en la cortina de accesos rápidos de Android](acceso-rapido-android.md) | 12 | Pendiente |
 | [Soporte multiidioma (agregar inglés)](multiidioma.md) | 13 | Pendiente |
 | [Flujo para consolidar gastos pendientes de transferencia](consolidar-gastos-pendientes.md) | 14 | Pendiente |
