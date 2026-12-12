@@ -40,7 +40,8 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | [Soporte multiidioma (agregar inglés)](multiidioma.md) | 13 | Pendiente |
 | [Flujo para consolidar gastos pendientes de transferencia](consolidar-gastos-pendientes.md) | 14 | Pendiente |
 | [Reaccionar a gastos detectados en notificaciones](gastos-desde-notificaciones.md) | 14 | Pendiente |
-| [Caso especial para gastos de gasolina](gasolina-tracking.md) | 15 | Pendiente |
+| [Módulo de gasolina: rendimiento y dónde he cargado](gasolina-tracking.md) | 15 | Pendiente |
+| [Modo comprador: dónde me conviene comprar](comparador-precios.md) | 15 | Pendiente |
 | [Ocultar / mostrar saldos](ocultar-saldos.md) | 16 | Implementada |
 | [Seguimiento de beneficios y recompensas de tarjetas de crédito](beneficios-tarjetas.md) | 17 | Implementada |
 | [Finalizar manualmente un plan de MSI](msi-finalizar-manualmente.md) | 18 | Pendiente |
