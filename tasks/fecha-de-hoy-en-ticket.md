@@ -7,6 +7,8 @@ priority: 2
 
 Cambia una decisión de [ocr-ticket-desglosado.md](ocr-ticket-desglosado.md), la tarea que detalla cómo un ticket escaneado se registra como movimiento.
 
+Plan de implementación: [agents/plans/fecha-de-hoy-en-ticket.md](../agents/plans/fecha-de-hoy-en-ticket.md).
+
 ## Problema que resuelve
 
 Hoy el formulario que abre el escaneo se llena con la **fecha impresa en el ticket** (la de hoy solo si el modelo no la vio o la devolvió en un formato inválido). Queremos que un registro creado desde un ticket tome la **fecha de hoy**.
@@ -31,6 +33,6 @@ Además de lo habitual (status aquí y en [README.md](README.md), y el plan en `
 
 - Actualizar [ocr-ticket-desglosado.md](ocr-ticket-desglosado.md) y [su plan](../agents/plans/ocr-ticket-desglosado.md) para que describan la fecha de hoy como el comportamiento vigente.
 
-## Dudas abiertas
+## Dudas resueltas
 
-- ¿Se sigue pidiendo la fecha al modelo aunque el formulario ya no la use? Dejarla es el cambio más chico; quitarla simplifica el prompt y el esquema, pero obliga a cambiar `buildReceiptDraft` y su test de regresión.
+- ¿Se sigue pidiendo la fecha al modelo aunque el formulario ya no la use? **Sí, se deja.** Es el cambio más chico; quitarla simplificaría el prompt y el esquema, pero obligaría a cambiar `buildReceiptDraft` y su test de regresión.
