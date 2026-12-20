@@ -66,7 +66,7 @@ a la feature que prueban, en `src/**/*.test.{ts,tsx}`.
 
 La app está publicada como sitio estático en GitHub Pages: **https://oscareduardolp6.github.io/hilo-finanzas/**
 
-El deploy es automático: [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) corre `npm run build` y publica `dist/` en cada push a `master`. El `base` de Vite ([vite.config.js](vite.config.js)) está fijado a `/hilo-finanzas/` para que coincida con la ruta del *project page*; si el repo cambia de nombre, hay que actualizar ese valor.
+El deploy es automático: [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) corre `npm run typecheck`, `npm test` y `npm run build`, y publica `dist/` en cada push a `refactor`; si cualquiera falla, sigue publicada la versión anterior. El `base` de Vite ([vite.config.js](vite.config.js)) está fijado a `/hilo-finanzas/` para que coincida con la ruta del *project page*; si el repo cambia de nombre, hay que actualizar ese valor.
 
 El build necesita los 6 `VITE_FIREBASE_*` (ver arriba) — el workflow los toma de **GitHub → Settings → Secrets and variables → Actions**, con el mismo nombre que en `.env.example`.
 
