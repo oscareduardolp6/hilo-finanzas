@@ -7,9 +7,10 @@
 
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
+import { isoFromEpoch } from '../../../shared/domain/dates';
 import type { Account, Category } from '../../../shared/domain/types';
 import { inMemoryOcrSettingsRepository } from '../../../shared/infrastructure/in-memory';
-import { renderFeature } from '../../../test/render-feature';
+import { AHORA, renderFeature } from '../../../test/render-feature';
 import { MAX_RECEIPT_PHOTOS } from '../domain/config';
 import type { ReceiptScan } from '../domain/draft';
 import { fakeReceiptGateway, fakeReceiptLog } from '../infrastructure/in-memory';
@@ -139,7 +140,9 @@ describe('del ticket al formulario', () => {
     expect(s.editingId).toBeNull();
     expect(s.form).toMatchObject({
       // Lo pagado es el total impreso; el descuento no es un ingreso aparte.
-      amount: '40', store: 'Soriana', date: '2026-09-01', categoryId: 'comida', accountId: 'a1',
+      amount: '40', store: 'Soriana', categoryId: 'comida', accountId: 'a1',
+      // La de hoy (el reloj inyectado), no la impresa en el ticket.
+      date: isoFromEpoch(AHORA),
       breakdown: {
         items: [{ description: 'Leche', amount: '45.5', quantity: '2', unitPrice: '22.75', categoryId: null }],
         discounts: [{ label: 'Ahorro total', amount: '5.5', categoryId: null, benefitProgramId: null }],

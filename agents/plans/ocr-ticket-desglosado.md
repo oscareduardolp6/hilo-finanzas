@@ -18,7 +18,7 @@ El escaneo de tickets (`src/features/receipt-ocr/`) tiene cuatro problemas que r
 
 Decisiones confirmadas con el usuario:
 
-- **Revisión = el formulario normal de "Nuevo movimiento"**, abierto ya lleno (total, tienda, fecha, categoría, y el desglose activado con artículos y descuentos). Mismo editor que la captura manual; una sola cuenta por ticket (ahí se elige gasto simple o transferencia marcada como gasto).
+- **Revisión = el formulario normal de "Nuevo movimiento"**, abierto ya lleno (total, tienda, la fecha de hoy, categoría, y el desglose activado con artículos y descuentos). Mismo editor que la captura manual; una sola cuenta por ticket (ahí se elige gasto simple o transferencia marcada como gasto).
 - **Reemplazar el modo viejo** (N movimientos + `income` en Descuentos). Los movimientos ya guardados con él no se tocan.
 - **Modelo por defecto: `claude-haiku-5-5`** (lee a 2576 px de lado largo vs 1568 px de Haiku 4.5, y cuesta ~10× menos). Solo afecta a quien deja el campo de modelo vacío.
 - Varias fotos por ticket; el modelo detecta el traslape entre fotos ("el corte") y no repite renglones.
@@ -55,8 +55,9 @@ Decisiones confirmadas con el usuario:
 ### 4. Del ticket leído al formulario (domain + application de `receipt-ocr`)
 
 - `buildReceiptDraft` ([draft.ts](../../src/features/receipt-ocr/domain/draft.ts)) se queda como normalizador de lo que devuelve el modelo (los tests de regresión lo cubren); gana `unitPrice` por renglón.
-- Nuevo `receiptToFormDraft(draft, { accounts, categories, newId })` en `receipt-ocr/domain/to-form.ts` (puro; reemplaza a `to-transactions.ts`), que parte de `initialFormState('expense', …)` ([form.ts](../../src/features/transactions/domain/form.ts)) y llena:
-  - `date`, `store`, `description` = tienda (o "Ticket");
+- Nuevo `receiptToFormDraft(draft, { accounts, categories, newId, today })` en `receipt-ocr/domain/to-form.ts` (puro; reemplaza a `to-transactions.ts`), que parte de `initialFormState('expense', …)` ([form.ts](../../src/features/transactions/domain/form.ts)) y llena:
+  - `date` = `today` (el día del escaneo según `deps.clock`, no la fecha impresa en el ticket; ver [fecha-de-hoy-en-ticket.md](fecha-de-hoy-en-ticket.md));
+  - `store`, `description` = tienda (o "Ticket");
   - `amount` = `ticketTotal` si el modelo lo leyó, si no `Σ renglones − Σ descuentos`;
   - `categoryId` = la categoría con más monto entre los renglones (fallback: la primera de gasto);
   - `breakdown.items`: uno por renglón (`description`, `quantity`, `unitPrice`, `amount` = precio de lista; `categoryId: null` cuando coincide con la del movimiento, para que la herede y cambiarla arrastre a todos);

@@ -9,7 +9,7 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | [Respaldo por correo cada 3 días](respaldo-por-correo.md) | 1 | Implementada |
 | [Cuentas completas: agrupar los renglones de un ticket](cuentas-completas-tickets.md) | 1 | Implementada |
 | [Escaneo de tickets que genera un movimiento desglosado (y tickets de varias fotos)](ocr-ticket-desglosado.md) | 2 | Implementada |
-| [Al escanear un ticket, usar la fecha de hoy (no la del ticket)](fecha-de-hoy-en-ticket.md) | 2 | Pendiente |
+| [Al escanear un ticket, usar la fecha de hoy (no la del ticket)](fecha-de-hoy-en-ticket.md) | 2 | Implementada |
 | [Pago dividido de un ticket (vales + TDC + otra persona)](pago-dividido.md) | 2 | Implementada |
 | [Excluir categorías del balance general](excluir-categorias-del-balance.md) | 2 | Pendiente |
 | [Límite al autocomplete del buscador de historial](limite-autocomplete-busqueda-historial.md) | 1 | Implementada |

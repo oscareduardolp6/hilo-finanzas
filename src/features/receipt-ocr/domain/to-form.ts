@@ -25,6 +25,9 @@ export type ToFormOptions = {
   accounts: Account[];
   categories: Category[];
   newId: IdGenerator;
+  /** La fecha local de hoy (`YYYY-MM-DD`): la del movimiento, sin importar la
+   *  que traiga impresa el ticket. */
+  today: string;
 };
 
 const toNumber = (v: string | number): number => parseFloat(String(v)) || 0;
@@ -48,7 +51,7 @@ export function dominantCategoryId(draft: ReceiptDraft, fallback: string): strin
 
 export function receiptToFormDraft(
   draft: ReceiptDraft,
-  { accounts, categories, newId }: ToFormOptions,
+  { accounts, categories, newId, today }: ToFormOptions,
 ): TransactionFormDraft {
   const base = initialFormState('expense', accounts, categories);
   const parent = dominantCategoryId(draft, base.categoryId || '');
@@ -86,7 +89,7 @@ export function receiptToFormDraft(
 
   return {
     ...base,
-    date: draft.date || base.date,
+    date: today,
     store: draft.store,
     description: draft.store || 'Ticket',
     amount: paid > 0 ? money(paid) : '',

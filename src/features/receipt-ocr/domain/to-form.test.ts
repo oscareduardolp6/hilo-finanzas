@@ -21,7 +21,9 @@ const draft = (over: Partial<ReceiptDraft> = {}): ReceiptDraft => ({
 });
 
 let n = 0;
-const opts = { accounts: [cuenta], categories: [comida, hogar], newId: (p?: string) => `${p}_${++n}` };
+const opts = {
+  accounts: [cuenta], categories: [comida, hogar], newId: (p?: string) => `${p}_${++n}`, today: '2026-09-15',
+};
 
 describe('receiptToFormDraft', () => {
   it('lo pagado es el total impreso, y los artículos van a precio de lista', () => {
@@ -32,11 +34,17 @@ describe('receiptToFormDraft', () => {
       discounts: [{ id: 'd', label: 'Ahorro', amount: 12, accountId: null, included: true }],
     }), opts);
 
-    expect(form).toMatchObject({ amount: '208', store: 'HEB', description: 'HEB', date: '2026-09-01', accountId: 'a1' });
+    expect(form).toMatchObject({ amount: '208', store: 'HEB', description: 'HEB', date: '2026-09-15', accountId: 'a1' });
     expect(form.breakdown!.items.map(i => i.amount)).toEqual(['120', '100']);
     expect(form.breakdown!.discounts[0]).toMatchObject({ id: 'bdisc_3', label: 'Ahorro', amount: '12', benefitProgramId: null });
     // 120 + 100 − 12 = 208: el desglose cuadra sin "Sin especificar".
     expect(computeBreakdownSummary(208, form.breakdown!).unspecified).toBeCloseTo(0, 5);
+  });
+
+  it('la fecha es la de hoy, no la del ticket', () => {
+    const form = receiptToFormDraft(draft({ date: '2025-12-31' }), opts);
+
+    expect(form.date).toBe('2026-09-15');
   });
 
   it('sin total impreso, lo pagado se deriva de los renglones', () => {

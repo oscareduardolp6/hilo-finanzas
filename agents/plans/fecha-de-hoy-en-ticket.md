@@ -1,6 +1,6 @@
 # Plan: al escanear un ticket, usar la fecha de hoy (no la del ticket)
 
-Implementa [tasks/fecha-de-hoy-en-ticket.md](../../tasks/fecha-de-hoy-en-ticket.md). **Estado: pendiente** (plan escrito, sin implementar).
+Implementa [tasks/fecha-de-hoy-en-ticket.md](../../tasks/fecha-de-hoy-en-ticket.md). **Estado: implementada**, sin desviaciones.
 
 > Este plan es una foto del enfoque al momento de escribirlo. Si la implementación se desvía, o un cambio posterior toca el código que describe, **actualiza este archivo en el mismo cambio** (ver "Keeping specs and plans in sync with the code" en CLAUDE.md).
 

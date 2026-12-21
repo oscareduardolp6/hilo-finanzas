@@ -41,14 +41,12 @@ export const scanReceipt = (
           const images = [];
           for (const file of files) images.push(await deps.receiptGateway.prepare(file));
           const scan = await deps.receiptGateway.scan({ apiKey, model, images, expenseCategories });
-          const draft = buildReceiptDraft(scan, {
-            expenseCategories,
-            newId: deps.idGenerator,
-            // `isoFromEpoch` y no `toISOString`: la fecha del ticket es la
-            // local del usuario, como en todo el resto de la app.
-            today: isoFromEpoch(deps.clock()),
-          });
-          return receiptToFormDraft(draft, { accounts, categories, newId: deps.idGenerator });
+          // Después de leer: "hoy" es el día en que se abre el formulario.
+          // `isoFromEpoch` y no `toISOString`: la fecha es la local del
+          // usuario, como en todo el resto de la app.
+          const today = isoFromEpoch(deps.clock());
+          const draft = buildReceiptDraft(scan, { expenseCategories, newId: deps.idGenerator, today });
+          return receiptToFormDraft(draft, { accounts, categories, newId: deps.idGenerator, today });
         },
         // El status no lo sabe este nivel: lo que importa es el texto, que ya
         // viene redactado para el usuario. Cero es "no fue un código HTTP".
