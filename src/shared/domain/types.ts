@@ -162,10 +162,14 @@ export type InstallmentPlan = Stamped & {
   installmentsCount: number;
   categoryId?: string | null;
   startDate: string;
+  /** Cuándo se finalizó a mano (epoch en ms), aunque sus abonos no lleguen al
+   *  total. Ausente o `null` = no finalizado a mano. Solo clasifica el plan: no
+   *  toca montos ni crea movimientos. */
+  completedAt?: number | null;
 };
 
 /** Un plan tal como lo emite el formulario, sin identidad ni marcas de tiempo. */
-export type NewInstallmentPlan = Omit<InstallmentPlan, 'id' | 'createdAt' | 'updatedAt'>;
+export type NewInstallmentPlan = Omit<InstallmentPlan, 'id' | 'createdAt' | 'updatedAt' | 'completedAt'>;
 
 /** El avance de un plan, DERIVADO (nunca se guarda): lo calcula
  *  `features/installments/domain/progress.ts`. El tipo vive aquí y no en la
@@ -180,6 +184,7 @@ export type PlanProgress = {
   remaining: number;
   /** 0–1, ya acotado. */
   pct: number;
+  /** Los abonos cubren el total, o el plan se finalizó a mano. */
   isPaidOff: boolean;
 };
 

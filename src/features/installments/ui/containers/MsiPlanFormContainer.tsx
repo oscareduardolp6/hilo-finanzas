@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 import { useHiloStore } from '../../../../app/store-context';
 import { computeKnownStores } from '../../../transactions/domain/queries';
 import { planPayments } from '../../domain/grouping';
-import { computePlanProgress } from '../../domain/progress';
+import { computePlanProgress, isClosedShort } from '../../domain/progress';
 import { selectEditingPlan, selectPlanModalOpen } from '../../store/selectors';
 import { MsiPlanModal } from '../components/MsiPlanModal';
 
@@ -26,6 +26,7 @@ export function MsiPlanFormContainer({ desktop }: MsiPlanFormContainerProps) {
 
   const savePlan = useHiloStore((s) => s.savePlan);
   const deletePlan = useHiloStore((s) => s.deletePlan);
+  const setPlanCompleted = useHiloStore((s) => s.setPlanCompleted);
   const closePlanForm = useHiloStore((s) => s.closePlanForm);
   const createCategory = useHiloStore((s) => s.createCategory);
 
@@ -38,10 +39,13 @@ export function MsiPlanFormContainer({ desktop }: MsiPlanFormContainerProps) {
 
   if (!open) return null;
 
+  const planProgress = plan ? (progress[plan.id] ?? null) : null;
+
   return (
     <MsiPlanModal
       plan={plan}
-      progress={plan ? (progress[plan.id] ?? null) : null}
+      progress={planProgress}
+      closedShort={!!plan && !!planProgress && isClosedShort(plan, planProgress)}
       payments={payments}
       // El formulario de un plan solo ofrece categorías de gasto.
       categories={categories.filter((c) => c.type === 'expense')}
@@ -49,6 +53,7 @@ export function MsiPlanFormContainer({ desktop }: MsiPlanFormContainerProps) {
       onClose={closePlanForm}
       onSave={savePlan}
       onDelete={() => plan && deletePlan(plan.id)}
+      onSetCompleted={(completed) => plan && setPlanCompleted(plan.id, completed)}
       onCreateCategory={createCategory}
       desktop={desktop}
       hideBalances={hideBalances}

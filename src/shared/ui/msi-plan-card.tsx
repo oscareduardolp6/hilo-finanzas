@@ -30,7 +30,7 @@ export function MsiPlanCard({ plan, progress, categories, onClick, muted, hideBa
         <p className="text-xs font-mono-custom shrink-0" style={{ color: COLORS.textMuted }}>{prog.installmentsPaid.toFixed(1)}/{plan.installmentsCount}</p>
       </div>
       <div className="w-full h-1.5 rounded-full mt-2" style={{ backgroundColor: COLORS.surfaceAlt }}>
-        <div className="h-1.5 rounded-full" style={{ width: `${prog.pct * 100}%`, backgroundColor: prog.isPaidOff ? COLORS.income : COLORS.accent }} />
+        <div className="h-1.5 rounded-full" style={{ width: `${prog.isPaidOff ? 100 : prog.pct * 100}%`, backgroundColor: prog.isPaidOff ? COLORS.income : COLORS.accent }} />
       </div>
       <div className="flex items-center justify-between mt-1.5">
         <p className="text-xs" style={{ color: COLORS.textFaint }}>{formatMoney(prog.paid, hideBalances)} de {formatMoney(plan.totalAmount, hideBalances)}</p>

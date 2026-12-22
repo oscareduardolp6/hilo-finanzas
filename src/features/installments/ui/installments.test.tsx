@@ -122,6 +122,56 @@ describe('edición de plan', () => {
   });
 });
 
+describe('finalizar a mano', () => {
+  it('pide confirmación, pasa a "Ya pagados" sin tocar movimientos, y se puede reabrir', async () => {
+    const transactions = [abono('t1', 899.5)];
+    const { user, store } = await renderFeature(pantalla(), { state: { ...base, transactions } });
+
+    await user.click(screen.getByRole('button', { name: /Audífonos/ }));
+    await user.click(await screen.findByRole('button', { name: 'Marcar como pagado' }));
+    expect(screen.getByText(/aunque falten \$0\.50/)).toBeInTheDocument();
+    expect(store.getState().installmentPlans[0]?.completedAt).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: 'Sí, ya está pagado' }));
+
+    expect(store.getState().installmentPlans[0]?.completedAt).toBe(AHORA);
+    expect(store.getState().transactions).toEqual(transactions);
+    expect(store.getState().toast).toBe('Plan marcado como pagado');
+    expect(screen.getByText('Ya pagados')).toBeInTheDocument();
+    expect(screen.getByText('Pagado ✓')).toBeInTheDocument();
+    expect(screen.getByText('$899.50 pagado · finalizado con $0.50 sin registrar')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reabrir plan' }));
+
+    expect(store.getState().installmentPlans[0]?.completedAt).toBeNull();
+    expect(screen.queryByText('Ya pagados')).not.toBeInTheDocument();
+    expect(screen.getByText('Quedan $0.50')).toBeInTheDocument();
+  });
+
+  it('no pierde lo editado sin guardar, y guardar conserva la finalización', async () => {
+    const { user, store } = await renderFeature(pantalla(), {
+      state: { ...base, transactions: [abono('t1', 899.5)] },
+    });
+
+    await user.click(screen.getByRole('button', { name: /Audífonos/ }));
+    await user.type(await screen.findByPlaceholderText('Ej. Laptop'), ' BT');
+    await user.click(screen.getByRole('button', { name: 'Marcar como pagado' }));
+    await user.click(screen.getByRole('button', { name: 'Sí, ya está pagado' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(store.getState().installmentPlans[0]).toMatchObject({ description: 'Audífonos BT', completedAt: AHORA });
+  });
+
+  it('un plan cubierto por sus abonos no ofrece finalizar ni reabrir', async () => {
+    const { user } = await renderFeature(pantalla(), { state: { ...base, transactions: [abono('t1', 900)] } });
+
+    await user.click(screen.getByRole('button', { name: /Audífonos/ }));
+    await screen.findByText('Editar plan MSI');
+    expect(screen.queryByRole('button', { name: 'Marcar como pagado' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reabrir plan' })).not.toBeInTheDocument();
+  });
+});
+
 describe('borrado de plan', () => {
   it('avisa de que los pagos se quedan, y al confirmar deja lápida', async () => {
     const { user, store } = await renderFeature(pantalla(), {

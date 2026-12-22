@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: implementada
 priority: 18
 ---
 
@@ -31,7 +31,9 @@ Con los planes MSI la suma de los pagos registrados a veces queda un poco por de
 - `normalizeExportPayload` / `replaceDataState` deben aceptar respaldos viejos sin el campo, y `decodeStateDocument` del respaldo por correo ([scripts/email-backup/lib.mjs](../scripts/email-backup/lib.mjs)) no debe romperse con él.
 - Si el usuario edita el plan (cambia `totalAmount`/`installmentsCount`) estando finalizado, decidir si la finalización se conserva o se limpia.
 
-## Dudas abiertas
+## Dudas abiertas (resueltas)
+
+Se implementó lo propuesto en cada una, y editar un plan finalizado conserva la finalización. Ver [agents/plans/msi-finalizar-manualmente.md](../agents/plans/msi-finalizar-manualmente.md).
 
 - ¿Qué hacer con un abono posterior a un plan finalizado manualmente? Propuesta: nada especial, se sigue sumando a `paid`; el plan permanece finalizado hasta que se reabra.
 - ¿Mostrar la diferencia perdonada ("Se finalizó con $3.20 pendientes") en el detalle del plan? Sería informativo y evita que el cierre manual esconda un error real.

@@ -11,6 +11,7 @@ import type { InstallmentPlan, NewInstallmentPlan } from '../../../shared/domain
 import { createPlan } from '../application/create-plan';
 import { deletePlan, savePlan } from '../application/save-plan';
 import type { PlanInput } from '../application/save-plan';
+import { setPlanCompleted } from '../application/set-plan-completed';
 
 export type InstallmentsSlice = {
   /** Alta inline desde el picker del formulario de movimiento. Devuelve el plan
@@ -20,6 +21,9 @@ export type InstallmentsSlice = {
   /** Alta o edición desde el formulario completo. Cierra el modal. */
   savePlan: (input: PlanInput) => void;
   deletePlan: (id: string) => void;
+  /** Finaliza a mano (o reabre) un plan. NO cierra el modal: el formulario
+   *  puede tener cambios sin guardar. */
+  setPlanCompleted: (id: string, completed: boolean) => void;
   /** `null` abre el formulario en blanco. */
   openPlanForm: (plan: InstallmentPlan | null) => void;
   closePlanForm: () => void;
@@ -49,6 +53,19 @@ export const createInstallmentsSlice =
         tombstones: result.tombstones,
         toast: result.toast,
         ...formClosed,
+      });
+    },
+
+    setPlanCompleted: (id, completed) => {
+      const { installmentPlans, editingPlan } = get();
+      const result = runRIO(setPlanCompleted(installmentPlans, id, completed), deps);
+      set({
+        installmentPlans: result.installmentPlans,
+        toast: result.toast,
+        // `editingPlan` es una copia: sin esto el modal abierto pintaría el estado viejo.
+        editingPlan: editingPlan?.id === id
+          ? (result.installmentPlans.find((p) => p.id === id) ?? null)
+          : editingPlan,
       });
     },
 

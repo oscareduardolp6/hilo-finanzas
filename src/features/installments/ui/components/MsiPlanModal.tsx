@@ -21,6 +21,8 @@ export type MsiPlanModalProps = {
   /** `null` = alta. */
   plan: InstallmentPlan | null;
   progress: PlanProgress | null;
+  /** Liquidado solo porque se finalizó a mano: se puede reabrir. */
+  closedShort: boolean;
   /** Abonos ya registrados, del más reciente al más viejo. */
   payments: Transaction[];
   categories: Category[];
@@ -28,6 +30,8 @@ export type MsiPlanModalProps = {
   onClose: () => void;
   onSave: (input: PlanInput) => void;
   onDelete: () => void;
+  /** `true` lo finaliza a mano, `false` lo reabre. Aplica al momento. */
+  onSetCompleted: (completed: boolean) => void;
   onCreateCategory: (category: NewCategory) => Category;
   desktop?: boolean;
   /** Modo privado: los montos se reemplazan por un placeholder. */
@@ -35,8 +39,8 @@ export type MsiPlanModalProps = {
 };
 
 export function MsiPlanModal({
-  plan, progress, payments, categories, knownStores, onClose, onSave, onDelete, onCreateCategory, desktop,
-  hideBalances,
+  plan, progress, closedShort, payments, categories, knownStores, onClose, onSave, onDelete, onSetCompleted,
+  onCreateCategory, desktop, hideBalances,
 }: MsiPlanModalProps) {
   const [description, setDescription] = useState(plan ? plan.description : '');
   const [store, setStore] = useState(plan ? (plan.store || '') : '');
@@ -45,6 +49,7 @@ export function MsiPlanModal({
   const [categoryId, setCategoryId] = useState(plan ? plan.categoryId : (categories[0] ? categories[0].id : ''));
   const [startDate, setStartDate] = useState(plan ? plan.startDate : todayIso());
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmComplete, setConfirmComplete] = useState(false);
 
   const isValid = description.trim().length > 0 && parseFloat(totalAmount) > 0 && parseFloat(installmentsCount) > 0 && !!categoryId;
 
@@ -71,9 +76,24 @@ export function MsiPlanModal({
               <p className="text-xs font-mono-custom" style={{ color: COLORS.text }}>{progress.installmentsPaid.toFixed(1)}/{plan.installmentsCount}</p>
             </div>
             <div className="w-full h-2 rounded-full mt-2" style={{ backgroundColor: COLORS.elevated }}>
-              <div className="h-2 rounded-full" style={{ width: `${progress.pct * 100}%`, backgroundColor: progress.isPaidOff ? COLORS.income : COLORS.accent }} />
+              <div className="h-2 rounded-full" style={{ width: `${progress.isPaidOff ? 100 : progress.pct * 100}%`, backgroundColor: progress.isPaidOff ? COLORS.income : COLORS.accent }} />
             </div>
-            <p className="text-xs mt-1.5" style={{ color: COLORS.textFaint }}>{formatMoney(progress.paid, hideBalances)} pagado · {formatMoney(progress.remaining, hideBalances)} restante</p>
+            <p className="text-xs mt-1.5" style={{ color: COLORS.textFaint }}>{formatMoney(progress.paid, hideBalances)} pagado · {closedShort ? `finalizado con ${formatMoney(progress.remaining, hideBalances)} sin registrar` : `${formatMoney(progress.remaining, hideBalances)} restante`}</p>
+            {closedShort && (
+              <button onClick={() => onSetCompleted(false)} className="w-full mt-3 py-2 rounded-lg text-xs font-medium" style={{ backgroundColor: COLORS.elevated, color: COLORS.text }}>Reabrir plan</button>
+            )}
+            {!progress.isPaidOff && !confirmComplete && (
+              <button onClick={() => setConfirmComplete(true)} className="w-full mt-3 py-2 rounded-lg text-xs font-medium" style={{ backgroundColor: COLORS.elevated, color: COLORS.income }}>Marcar como pagado</button>
+            )}
+            {!progress.isPaidOff && confirmComplete && (
+              <div className="mt-3">
+                <p className="text-xs mb-2" style={{ color: COLORS.text }}>Se dará por pagado aunque falten {formatMoney(progress.remaining, hideBalances)}. No se crea ningún movimiento ni cambian tus saldos.</p>
+                <div className="flex gap-2">
+                  <button onClick={() => setConfirmComplete(false)} className="flex-1 py-2 rounded-lg text-xs font-medium" style={{ backgroundColor: COLORS.elevated, color: COLORS.text }}>Todavía no</button>
+                  <button onClick={() => { setConfirmComplete(false); onSetCompleted(true); }} className="flex-1 py-2 rounded-lg text-xs font-semibold" style={{ backgroundColor: COLORS.income, color: COLORS.bg }}>Sí, ya está pagado</button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

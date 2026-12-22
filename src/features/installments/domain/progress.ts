@@ -9,6 +9,9 @@ import type { InstallmentPlan, PlanProgress, Transaction } from '../../../shared
 
 export type { PlanProgress };
 
+/** Margen de medio centavo: sumar pagos en punto flotante no da exacto. */
+const EPSILON = 0.005;
+
 export function computePlanProgress(
   installmentPlans: InstallmentPlan[],
   transactions: Transaction[],
@@ -24,9 +27,16 @@ export function computePlanProgress(
     const installmentsPaid = per > 0 ? paid / per : 0;
     const remaining = Math.max(p.totalAmount - paid, 0);
     const pct = p.totalAmount > 0 ? Math.min(paid / p.totalAmount, 1) : 0;
-    // Margen de medio centavo: sumar pagos en punto flotante no da exacto.
-    const isPaidOff = p.totalAmount > 0 && paid >= p.totalAmount - 0.005;
+    // Finalizar a mano solo cambia esto: `paid`, `remaining` y `pct` siguen
+    // siendo los reales, para poder mostrar con cuánto pendiente se cerró.
+    const isPaidOff = !!p.completedAt || (p.totalAmount > 0 && paid >= p.totalAmount - EPSILON);
     map[p.id] = { paid, per, installmentsPaid, remaining, pct, isPaidOff };
   }
   return map;
+}
+
+/** Está liquidado solo porque se finalizó a mano: sus abonos no llegan al total.
+ *  Si después se cubre el total, ya no hay nada que reabrir. */
+export function isClosedShort(plan: InstallmentPlan, progress: PlanProgress): boolean {
+  return !!plan.completedAt && progress.remaining > EPSILON;
 }
