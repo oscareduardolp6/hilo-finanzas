@@ -11,9 +11,12 @@ import { runRIO } from '../../../app/run';
 import type { HiloStore } from '../../../app/store';
 import type { Category, NewCategory } from '../../../shared/domain/types';
 import { createCategory } from '../application/create-category';
+import { setCategoryExclusion } from '../application/set-category-exclusion';
 
 export type CategoriesSlice = {
   createCategory: (input: NewCategory) => Category;
+  /** Sin toast: el interruptor ya es la respuesta. */
+  setCategoryExcluded: (id: string, excluded: boolean) => void;
 };
 
 export const createCategoriesSlice =
@@ -23,5 +26,9 @@ export const createCategoriesSlice =
       const result = runRIO(createCategory(get().categories, input), deps);
       set({ categories: result.categories, toast: result.toast });
       return result.category;
+    },
+
+    setCategoryExcluded: (id, excluded) => {
+      set({ categories: runRIO(setCategoryExclusion(get().categories, id, excluded), deps) });
     },
   });

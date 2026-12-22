@@ -16,6 +16,7 @@ import { AccountsContainer } from '../../features/accounts/ui/containers/Account
 import { AccountFormContainer } from '../../features/accounts/ui/containers/AccountFormContainer';
 import { BackupContainer } from '../../features/backup/ui/containers/BackupContainer';
 import { BenefitsContainer } from '../../features/benefits/ui/containers/BenefitsContainer';
+import { ExcludedCategoriesContainer } from '../../features/categories/ui/containers/ExcludedCategoriesContainer';
 import { HomeContainer } from '../../features/dashboard/ui/containers/HomeContainer';
 import { EvolutionContainer } from '../../features/evolution/ui/containers/EvolutionContainer';
 import { HistoryContainer } from '../../features/history/ui/containers/HistoryContainer';
@@ -58,6 +59,7 @@ function Sheets({ desktop }: ShellProps) {
       <ReceiptScanContainer desktop={desktop} />
       <BackupContainer desktop={desktop} />
       <BenefitsContainer desktop={desktop} />
+      <ExcludedCategoriesContainer desktop={desktop} />
     </>
   );
 }

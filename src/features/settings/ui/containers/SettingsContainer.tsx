@@ -37,6 +37,7 @@ function SettingsSheet({ desktop }: SettingsContainerProps) {
       onOpenImport={() => openFromSettings('import')}
       onOpenBackup={() => openFromSettings('backup')}
       onOpenBenefits={() => openFromSettings('benefits')}
+      onOpenExclusions={() => openFromSettings('exclusions')}
       signedIn={user !== null}
       signInError={signInError}
       onSignIn={signIn}

@@ -113,6 +113,7 @@ describe('abrir otras hojas', () => {
   it.each([
     ['Respaldo de datos', 'backupModalOpen'],
     ['Importar desde Monefy', 'importModalOpen'],
+    ['Categorías excluidas del balance', 'exclusionsModalOpen'],
   ] as const)('%s cierra Ajustes y abre la suya', async (boton, campo) => {
     const { user, store } = await abrirAjustes();
 

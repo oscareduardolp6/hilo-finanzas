@@ -1,6 +1,6 @@
 # Plan: excluir categorías del balance general
 
-Implementa [tasks/excluir-categorias-del-balance.md](../../tasks/excluir-categorias-del-balance.md). **Estado: pendiente** (plan escrito, sin implementar).
+Implementa [tasks/excluir-categorias-del-balance.md](../../tasks/excluir-categorias-del-balance.md). **Estado: implementada.**
 
 > Este plan es una foto del enfoque al momento de escribirlo. Si la implementación se desvía, o un cambio posterior toca el código que describe, **actualiza este archivo en el mismo cambio** (ver "Keeping specs and plans in sync with the code" en CLAUDE.md).
 
@@ -46,7 +46,7 @@ return Math.abs(counted) < 0.005 ? s : s + counted;
   El filtro actual (gasto, o transferencia con `taggedAsExpense`) se queda como está.
 
 - `computeTotalIncome(periodTransactions, categories: Category[] = [])`: descarta los `income` cuya `categoryId` esté excluida.
-- `computeCategoryTotals`: **sin cambio de firma** (ya recibe `categories`). Filtra del resultado los ids excluidos.
+- `computeCategoryTotals`: **sin cambio de firma** (ya recibe `categories`). Salta las porciones de categorías excluidas al acumular.
 
 Sin ninguna categoría excluida, las tres funciones deben devolver exactamente lo mismo que hoy.
 
@@ -75,10 +75,10 @@ En [categories-slice.ts](../../src/features/categories/store/categories-slice.ts
 La feature `categories` estrena `ui/`, con el mismo reparto que `benefits` ([BenefitsContainer.tsx](../../src/features/benefits/ui/containers/BenefitsContainer.tsx) es el patrón: container que no pinta nada si está cerrado, y componente sin store):
 
 - `ui/containers/ExcludedCategoriesContainer.tsx`: lee `exclusionsModalOpen`, `categories`, `setCategoryExcluded` y `setExclusionsModalOpen`; reenvía `desktop`.
-- `ui/components/ExcludedCategoriesModal.tsx`: `SheetOverlay` con encabezado y botón de cerrar como en [SettingsModal.tsx](../../src/features/settings/ui/components/SettingsModal.tsx).
+- `ui/components/ExcludedCategoriesModal.tsx`: `SheetOverlay` con encabezado y botón de cerrar como en [SettingsModal.tsx](../../src/features/settings/ui/components/SettingsModal.tsx) (aquí con `aria-label="Cerrar"`).
   - Título: "Excluir del balance".
   - Texto: "Lo que marques aquí no suma en Gastos, Ingresos ni en la gráfica por categoría. Los saldos de tus cuentas no cambian."
-  - Dos bloques, "Gastos" e "Ingresos", según `category.type`. Cada fila es un botón con `role="switch"` y `aria-checked`, con ícono (`IconFor`), nombre y el mismo interruptor visual que "marcar como gasto" en [AddTransactionSheet.tsx](../../src/features/transactions/ui/components/AddTransactionSheet.tsx).
+  - Dos bloques, "Gastos" e "Ingresos", según `category.type`; un bloque sin categorías no se pinta. Cada fila es un botón con `role="switch"` y `aria-checked`, con ícono (`IconFor`), nombre y el mismo interruptor visual que "marcar como gasto" en [AddTransactionSheet.tsx](../../src/features/transactions/ui/components/AddTransactionSheet.tsx).
 
 Cableado:
 
@@ -129,5 +129,5 @@ Documentación:
 ## Verificación
 
 - `npm test` y `npm run typecheck`.
-- En el servidor de desarrollo (en modo local, sin iniciar sesión, para no tocar datos reales): crear la categoría "Pago TDC", registrar una transferencia marcada como gasto y un gasto en "Pago TDC", marcarla en Ajustes y comprobar que "Gastos" y la dona bajan y el "Saldo total" no cambia. Recargar: la marca sigue. Repetir la vista a ≥ 1024px.
+- En el servidor de desarrollo (en modo local, sin iniciar sesión, para no tocar datos reales; sin `.env.local` basta un `.env.development.local` temporal con valores `VITE_FIREBASE_*` ficticios): crear la categoría "Pago TDC", registrar una transferencia marcada como gasto y un gasto en "Pago TDC", marcarla en Ajustes y comprobar que "Gastos" y la dona bajan y el "Saldo total" no cambia. Recargar: la marca sigue. Repetir la vista a ≥ 1024px.
 - Si aparece un export inexistente o "two copies of React" con los tests en verde, es el service worker sirviendo módulos viejos.

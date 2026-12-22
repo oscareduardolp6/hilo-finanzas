@@ -33,6 +33,9 @@ export type Category = Stamped & {
   icon: string;
   color: string;
   type: CategoryType;
+  /** No cuenta en los totales de gasto/ingreso de Inicio (sí en los saldos).
+   *  Ausente en registros viejos = `false`. */
+  excludeFromTotals?: boolean;
 };
 
 /** Una categoría tal como la emite el formulario: sin identidad ni marcas de

@@ -98,6 +98,29 @@ describe('gastos por categoría', () => {
   });
 });
 
+describe('categorías excluidas del balance', () => {
+  it('no suman en los totales ni en la dona, pero sí en el saldo y en recientes', async () => {
+    await renderFeature(<HomeContainer />, {
+      state: { ...base, categories: [comida, { ...ropa, excludeFromTotals: true }, sueldo] },
+    });
+
+    const leyenda = screen.getAllByRole('button').filter(b => (b.textContent || '').includes('%'));
+    expect(leyenda.map(b => b.textContent)).toEqual(['Comida100%$100.00']);
+    expect(screen.queryByText('$400.00')).not.toBeInTheDocument();
+    expect(screen.getByText('$6,100.00')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tenis/ })).toBeInTheDocument();
+  });
+
+  it('un ingreso excluido no suma en Ingresos', async () => {
+    await renderFeature(<HomeContainer />, {
+      state: { ...base, categories: [comida, ropa, { ...sueldo, excludeFromTotals: true }] },
+    });
+
+    expect(screen.queryByText('$500.00')).not.toBeInTheDocument();
+    expect(screen.getByText('$6,100.00')).toBeInTheDocument();
+  });
+});
+
 describe('movimientos recientes', () => {
   it('lista los del mes y deja fuera los de otros meses', async () => {
     const viejo: Transaction = {

@@ -47,8 +47,8 @@ export function HomeContainer({ desktop }: HomeContainerProps) {
     [transactions, periodKey],
   );
 
-  const totalIncome = useMemo(() => computeTotalIncome(periodTransactions), [periodTransactions]);
-  const totalExpense = useMemo(() => computeTotalExpense(periodTransactions), [periodTransactions]);
+  const totalIncome = useMemo(() => computeTotalIncome(periodTransactions, categories), [periodTransactions, categories]);
+  const totalExpense = useMemo(() => computeTotalExpense(periodTransactions, categories), [periodTransactions, categories]);
   const categoryTotals = useMemo(
     () => computeCategoryTotals(periodTransactions, categories),
     [periodTransactions, categories],

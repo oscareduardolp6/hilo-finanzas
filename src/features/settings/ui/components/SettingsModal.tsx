@@ -6,7 +6,7 @@
    clave", que solo dice algo de lo que está escrito ahora mismo. */
 
 import { useState } from 'react';
-import { DatabaseBackup, Eye, EyeOff, Gift, LogIn, LogOut, X } from 'lucide-react';
+import { Ban, DatabaseBackup, Eye, EyeOff, Gift, LogIn, LogOut, X } from 'lucide-react';
 import { COLORS } from '../../../../shared/design/tokens';
 import type { OcrSettings } from '../../../../shared/domain/types';
 import { SheetOverlay } from '../../../../shared/ui/sheet-overlay';
@@ -21,6 +21,7 @@ export type SettingsModalProps = {
   onOpenImport: () => void;
   onOpenBackup: () => void;
   onOpenBenefits: () => void;
+  onOpenExclusions: () => void;
   /** Sin sesión la app corre en modo local: se ofrece iniciar sesión en vez de cerrarla. */
   signedIn: boolean;
   signInError?: string | null;
@@ -32,7 +33,7 @@ export type SettingsModalProps = {
 
 export function SettingsModal({
   ocrSettings, onSaveOcrSettings, onVerifyOcrSettings, onResetTransactions,
-  onOpenImport, onOpenBackup, onOpenBenefits, signedIn, signInError, onSignIn, onSignOut, onClose, desktop,
+  onOpenImport, onOpenBackup, onOpenBenefits, onOpenExclusions, signedIn, signInError, onSignIn, onSignOut, onClose, desktop,
 }: SettingsModalProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [keyDraft, setKeyDraft] = useState((ocrSettings && ocrSettings.apiKey) || '');
@@ -72,6 +73,9 @@ export function SettingsModal({
         </button>
         <button onClick={onOpenBenefits} className="w-full py-3 rounded-xl text-sm font-semibold mb-3 flex items-center justify-center gap-2" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text }}>
           <Gift size={15} /> Beneficios y promociones
+        </button>
+        <button onClick={onOpenExclusions} className="w-full py-3 rounded-xl text-sm font-semibold mb-3 flex items-center justify-center gap-2" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text }}>
+          <Ban size={15} /> Categorías excluidas del balance
         </button>
         <button onClick={onOpenImport} className="w-full py-3 rounded-xl text-sm font-semibold mb-3" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text }}>Importar desde Monefy</button>
         {signedIn ? (

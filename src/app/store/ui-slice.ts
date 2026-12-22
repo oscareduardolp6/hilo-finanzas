@@ -45,6 +45,7 @@ export type UiSlice = {
   backupModalOpen: boolean;
   receiptModalOpen: boolean;
   benefitsModalOpen: boolean;
+  exclusionsModalOpen: boolean;
   /** El programa que se está editando, o `null` si el formulario es un alta. */
   editingBenefitProgram: BenefitProgram | null;
 
@@ -74,6 +75,7 @@ export type UiSlice = {
   setBackupModalOpen: Setter<boolean>;
   setReceiptModalOpen: Setter<boolean>;
   setBenefitsModalOpen: Setter<boolean>;
+  setExclusionsModalOpen: Setter<boolean>;
   setEditingBenefitProgram: Setter<BenefitProgram | null>;
 
   setToast: Setter<string | null>;
@@ -112,6 +114,7 @@ export const createUiSlice: StateCreator<HiloStore, [], [], UiSlice> = (set) => 
   backupModalOpen: false,
   receiptModalOpen: false,
   benefitsModalOpen: false,
+  exclusionsModalOpen: false,
   editingBenefitProgram: null,
 
   toast: null,
@@ -140,6 +143,7 @@ export const createUiSlice: StateCreator<HiloStore, [], [], UiSlice> = (set) => 
   setBackupModalOpen: makeSetter<HiloStore, 'backupModalOpen'>(set, 'backupModalOpen'),
   setReceiptModalOpen: makeSetter<HiloStore, 'receiptModalOpen'>(set, 'receiptModalOpen'),
   setBenefitsModalOpen: makeSetter<HiloStore, 'benefitsModalOpen'>(set, 'benefitsModalOpen'),
+  setExclusionsModalOpen: makeSetter<HiloStore, 'exclusionsModalOpen'>(set, 'exclusionsModalOpen'),
   setEditingBenefitProgram: makeSetter<HiloStore, 'editingBenefitProgram'>(set, 'editingBenefitProgram'),
 
   setToast: makeSetter<HiloStore, 'toast'>(set, 'toast'),

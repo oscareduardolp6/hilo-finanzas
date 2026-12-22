@@ -1,8 +1,9 @@
 /* Caso de uso: crear una categoría desde el alta inline de `CategoryPicker`.
 
-   Las categorías no tienen pantalla propia — se crean al vuelo desde el
-   formulario de movimiento, el de plan MSI y el picker de planes. Por eso la
-   feature es mínima: un caso de uso y una acción. */
+   Las categorías se crean al vuelo desde el formulario de movimiento, el de
+   plan MSI y el picker de planes; no hay pantalla para darlas de alta ni
+   editarlas. La única hoja de la feature es la de excluirlas del balance
+   (`set-category-exclusion.ts`). */
 
 import type { ReaderIO } from 'fp-ts/ReaderIO';
 import type { Deps } from '../../../app/dependencies';
