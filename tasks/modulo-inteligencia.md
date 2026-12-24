@@ -7,6 +7,8 @@ priority: 10
 
 Un módulo nuevo que lea los movimientos de los **últimos 6 meses** y me cuente, con ayuda de IA, lo interesante de mis finanzas: en qué he gastado más, qué cosas he comprado y qué debería revisar.
 
+**Relacionada:** [mcp-analisis-gastos.md](mcp-analisis-gastos.md) busca hallazgos parecidos conversando con Claude, fuera de la app. Los cálculos deben compartirse.
+
 ## Problema que resuelve
 
 Hilo ya tiene los datos (categorías, comercios, desgloses de tickets, MSI, beneficios), pero para sacar conclusiones hay que ir mes por mes en Inicio, filtrar el historial y hacer las comparaciones de cabeza. Nadie lo hace con regularidad, así que los patrones (una categoría que va subiendo, un cargo recurrente olvidado, un producto que cada vez cuesta más) pasan desapercibidos.

@@ -7,6 +7,8 @@ priority: 10
 
 Poder "narrar" en voz alta uno o varios gastos seguidos (como el input de voz "Ramble" de Todoist) y que la app los vaya registrando, en vez de llenar `AddTransactionSheet` a mano cada vez.
 
+**Relacionada:** [mcp-registrar-movimientos.md](mcp-registrar-movimientos.md) resuelve algo parecido narrándole a Claude, fuera de la app. Revisar si esta sigue haciendo falta cuando aquella esté lista.
+
 ## Problema que resuelve
 
 Capturar un gasto hoy requiere abrir la hoja de nuevo movimiento y llenar campo por campo (cuenta, categoría, comercio, monto). Para capturar varios gastos seguidos (p. ej. al llegar de hacer mandado) sería más rápido simplemente decirlos en voz alta y dejar que la app los interprete.
