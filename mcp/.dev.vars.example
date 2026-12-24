@@ -1,0 +1,19 @@
+# Copia este archivo a .dev.vars (está en .gitignore) para correr el Worker en
+# local. En producción, cada uno se guarda con `npx wrangler secret put NOMBRE`.
+# El repositorio es público: ningún valor real va aquí ni en wrangler.jsonc.
+
+# La URL del Worker, sin diagonal final. En producción está en wrangler.jsonc.
+PUBLIC_URL=http://localhost:8787
+
+# Cliente OAuth web, propio de este Worker (Google Cloud → Credenciales). Su URI
+# de redireccionamiento es PUBLIC_URL + /callback.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Los mismos valores que usa la app (VITE_FIREBASE_*).
+FIREBASE_API_KEY=
+FIREBASE_PROJECT_ID=
+
+# La única cuenta que puede entrar.
+ALLOWED_EMAIL=
+ALLOWED_UID=

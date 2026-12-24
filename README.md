@@ -79,6 +79,10 @@ $env:HILO_RESPALDO = "C:/ruta/hilo-respaldo.json"; npx vitest run -c vitest.emul
 Esas dos carpetas son la **red de regresión del refactor y no se tocan**. Los tests nuevos van junto
 a la feature que prueban, en `src/**/*.test.{ts,tsx}`.
 
+## Registrar movimientos desde Claude (MCP)
+
+[mcp/](mcp/) es un Worker de Cloudflare, opcional, para narrarle movimientos a Claude y que los registre en Hilo. La app no lo necesita. Cómo desplegarlo: [mcp/README.md](mcp/README.md).
+
 ## Deploy
 
 La app está publicada como sitio estático en GitHub Pages: **https://oscareduardolp6.github.io/hilo-finanzas/**

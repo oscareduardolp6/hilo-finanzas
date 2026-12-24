@@ -6,12 +6,13 @@
 
 import { monthKey } from '../../../shared/domain/dates';
 import { normalizeForSearch } from '../../../shared/domain/search';
+import { isFromClaude } from '../../../shared/domain/source';
 import type { InstallmentPlan, Transaction } from '../../../shared/domain/types';
 import { breakdownSearchText, computeCategoryPortions } from '../../transactions/domain/breakdown';
 
-/** `'msi'` no es un `type` de movimiento: es "tiene plan MSI vinculado", y por
- *  eso se filtra distinto que los otros tres. */
-export type HistoryFilterType = 'all' | 'expense' | 'income' | 'transfer' | 'msi';
+/** `'msi'` y `'claude'` no son un `type` de movimiento: son "tiene plan MSI
+ *  vinculado" y "lo registró Claude", y por eso se filtran distinto. */
+export type HistoryFilterType = 'all' | 'expense' | 'income' | 'transfer' | 'msi' | 'claude';
 
 export const HISTORY_TYPE_FILTERS: { id: HistoryFilterType; label: string }[] = [
   { id: 'all', label: 'Todos' },
@@ -20,6 +21,13 @@ export const HISTORY_TYPE_FILTERS: { id: HistoryFilterType; label: string }[] = 
   { id: 'transfer', label: 'Transferencias' },
   { id: 'msi', label: 'MSI' },
 ];
+
+/** El botón de Claude solo aparece si hay algo que filtrar (o si ya está puesto):
+ *  quien no usa el MCP no lo ve nunca. */
+export const computeTypeFilters = (transactions: Transaction[], filterType: string) =>
+  filterType === 'claude' || transactions.some(isFromClaude)
+    ? [...HISTORY_TYPE_FILTERS, { id: 'claude' as const, label: 'De Claude' }]
+    : HISTORY_TYPE_FILTERS;
 
 export type HistoryFilter = {
   transactions: Transaction[];
@@ -66,6 +74,7 @@ export function filterHistoryTransactions({
     list = list.filter(t => t.date && t.date.startsWith(key));
   }
   if (filterType === 'msi') list = list.filter(t => !!loose(t).installmentPlanId);
+  else if (filterType === 'claude') list = list.filter(isFromClaude);
   else if (filterType !== 'all') list = list.filter(t => t.type === filterType);
   if (filterCategory !== 'all') {
     list = list.filter(t => {

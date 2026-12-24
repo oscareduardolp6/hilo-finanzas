@@ -22,8 +22,8 @@ export default defineConfig({
     testTimeout: 15000,
     // `test/` es la suite de regresión pre-refactor (no se toca); `src/` lleva
     // los tests nuevos, colocados junto a la feature que prueban; `scripts/`,
-    // los de los scripts de Node (el respaldo por correo).
-    include: ['test/**/*.test.{js,jsx}', 'src/**/*.test.{js,jsx,ts,tsx}', 'scripts/**/*.test.mjs'],
+    // los de los scripts de Node (el respaldo por correo); `mcp/`, los del Worker.
+    include: ['test/**/*.test.{js,jsx}', 'src/**/*.test.{js,jsx,ts,tsx}', 'scripts/**/*.test.mjs', 'mcp/src/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,jsx,ts,tsx}'],

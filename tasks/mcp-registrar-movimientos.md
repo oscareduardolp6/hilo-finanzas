@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: en-progreso
 priority: 1
 ---
 
@@ -39,7 +39,7 @@ Lo que sí puede fallar es que Claude entienda mal o registre dos veces:
 
 - El Worker **rechaza** cuentas, categorías o planes inexistentes, fechas inválidas y montos que no sean positivos.
 - **Avisa de posibles duplicados**: misma fecha, cuenta y monto. Solo lo guarda si se confirma que es otro movimiento.
-- **Un reintento no cuenta doble**: una transacción revisa si ese `id` ya existe antes de escribir el movimiento y mover el saldo.
+- **Un reintento no cuenta doble**: una transacción revisa si esa misma petición (`source.key`) ya se guardó antes de escribir el movimiento y mover el saldo.
 - **Claude muestra lo que entendió y espera confirmación** antes de registrar. Esto depende del modelo, por eso las validaciones de arriba van en código.
 - Cada movimiento lleva una **marca de origen**, un campo nuevo y opcional, para encontrarlo en la app.
 - La fecha por defecto es hoy **en la hora de México**, no la del servidor.
@@ -49,7 +49,7 @@ El Worker reutiliza las reglas del dominio de la app (`to-transaction`, `efecto(
 ## Seguridad
 
 - **Inicio de sesión con Google por OAuth**, y solo entra una cuenta autorizada. No basta con que la URL sea secreta.
-- **La credencial de Firestore se salta `firestore.rules`.** El código debe limitarse a un solo `uid`, tomado de la configuración y nunca de lo que mande Claude. Se guarda como secreto del Worker, con los permisos mínimos.
+- **El Worker actúa con la sesión de Firebase del usuario**, no con una cuenta de servicio: `firestore.rules` se aplica igual que en la app. El `uid` autorizado sale de la configuración, nunca de lo que mande Claude.
 - Nada de datos financieros ni credenciales en los logs o en el repositorio, que es público.
 - Lo que Claude consulta pasa por Anthropic. Es la segunda excepción a "los datos no salen a terceros", después del escaneo de tickets.
 
@@ -66,8 +66,8 @@ El Worker reutiliza las reglas del dominio de la app (`to-transaction`, `efecto(
 - Varios usuarios.
 - Alexa: tiene más sentido en el proyecto de tareas y hábitos. Aun así, **la lógica va separada del MCP**, y el inicio de sesión y la estructura deben poder reutilizarse como plantilla en otros proyectos.
 
-## Dudas abiertas
+## Dudas resueltas
 
-- ¿Cómo se le enseñan convenciones propias ("la tarjeta" es la cuenta X)? ¿Instrucciones en un proyecto de Claude, o guardadas en Hilo?
-- ¿El Worker vive en este repositorio? Facilita compartir el dominio.
-- ¿Cómo se ve en la app la marca de origen: un icono, un filtro o ambos?
+- **Convenciones propias** ("la tarjeta" es la cuenta X): instrucciones en Claude, no en Hilo.
+- **El Worker vive en este repositorio**, en `mcp/`, para compartir el dominio.
+- **Marca de origen**: un icono en el renglón y un filtro en Historial.

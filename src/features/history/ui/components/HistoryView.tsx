@@ -12,7 +12,7 @@ import { monthLabel } from '../../../../shared/domain/dates';
 import type { Account, Category, InstallmentPlan, Transaction } from '../../../../shared/domain/types';
 import { EmptyState } from '../../../../shared/ui/empty-state';
 import { TransactionRow } from '../../../../shared/ui/transaction-row';
-import { HISTORY_TYPE_FILTERS } from '../../domain/filters';
+import type { HistoryFilterType } from '../../domain/filters';
 
 export type HistoryViewProps = {
   /** Lo que va en lugar de la lista mientras falte historial por cargar. */
@@ -35,6 +35,8 @@ export type HistoryViewProps = {
   searching: boolean;
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  /** Los botones de tipo que tocan (ver `computeTypeFilters`). */
+  typeFilters: { id: HistoryFilterType; label: string }[];
   filterType: string;
   onFilterType: (id: string) => void;
   filterCategory: string;
@@ -51,7 +53,7 @@ export type HistoryViewProps = {
 export function HistoryView({
   groups, accounts, categories, expenseCategories, installmentPlans, knownStores, suggestions,
   monthCursor, onPrevMonth, onNextMonth, showAllTime, onToggleAllTime,
-  searching, searchQuery, onSearchChange, filterType, onFilterType,
+  searching, searchQuery, onSearchChange, typeFilters, filterType, onFilterType,
   filterCategory, onFilterCategory, filterStore, onFilterStore, filterAccount, onFilterAccount, onOpenTxn, hideBalances, pending,
 }: HistoryViewProps) {
   return (
@@ -95,7 +97,7 @@ export function HistoryView({
       </div>
 
       <div className="flex gap-2 mt-3 overflow-x-auto hilo-scroll pb-1">
-        {HISTORY_TYPE_FILTERS.map(f => (
+        {typeFilters.map(f => (
           <button key={f.id} onClick={() => onFilterType(f.id)} className="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium" style={{ backgroundColor: filterType === f.id ? COLORS.accent : COLORS.surfaceAlt, color: filterType === f.id ? COLORS.bg : COLORS.textMuted }}>
             {f.label}
           </button>

@@ -202,6 +202,28 @@ describe('buscador', () => {
   });
 });
 
+describe('registrados por Claude', () => {
+  const cafe: Transaction = { ...tacos, id: 'c1', description: 'Café de Claude', source: { via: 'claude', key: 'k' } };
+
+  it.each([false, true])('llevan una marca y se pueden filtrar (escritorio: %s)', async (desktop) => {
+    const { container, user } = await renderFeature(<HistoryContainer desktop={desktop} />, { state: { ...base, transactions: [...base.transactions, cafe] } });
+
+    const marca = screen.getByRole('img', { name: 'Registrado por Claude' });
+    expect(marca.closest('button')).toHaveTextContent('Café de Claude');
+
+    await user.click(screen.getByRole('button', { name: 'De Claude' }));
+    expect(contiene(container, 'Café de Claude')).toBe(true);
+    expect(contiene(container, 'Tacos')).toBe(false);
+  });
+
+  it('sin ninguno, no hay marca ni botón', async () => {
+    await renderFeature(<HistoryContainer />, { state: base });
+
+    expect(screen.queryByRole('img', { name: 'Registrado por Claude' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'De Claude' })).toBeNull();
+  });
+});
+
 describe('abrir un movimiento', () => {
   it('lo lleva a la hoja de edición', async () => {
     const { user, store } = await renderFeature(<HistoryContainer />, { state: base });

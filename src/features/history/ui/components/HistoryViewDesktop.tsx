@@ -9,13 +9,12 @@ import { COLORS } from '../../../../shared/design/tokens';
 import { monthLabel } from '../../../../shared/domain/dates';
 import { EmptyState } from '../../../../shared/ui/empty-state';
 import { TransactionRow } from '../../../../shared/ui/transaction-row';
-import { HISTORY_TYPE_FILTERS } from '../../domain/filters';
 import type { HistoryViewProps } from './HistoryView';
 
 export function HistoryViewDesktop({
   groups, accounts, categories, expenseCategories, installmentPlans, knownStores, suggestions,
   monthCursor, onPrevMonth, onNextMonth, showAllTime, onToggleAllTime,
-  searching, searchQuery, onSearchChange, filterType, onFilterType,
+  searching, searchQuery, onSearchChange, typeFilters, filterType, onFilterType,
   filterCategory, onFilterCategory, filterStore, onFilterStore, filterAccount, onFilterAccount, onOpenTxn, hideBalances, pending,
 }: HistoryViewProps) {
   return (
@@ -73,7 +72,7 @@ export function HistoryViewDesktop({
       </div>
 
       <div className="flex gap-2 mt-4">
-        {HISTORY_TYPE_FILTERS.map(f => (
+        {typeFilters.map(f => (
           <button key={f.id} onClick={() => onFilterType(f.id)} className="px-3 py-1.5 rounded-full text-xs font-medium" style={{ backgroundColor: filterType === f.id ? COLORS.accent : COLORS.surfaceAlt, color: filterType === f.id ? COLORS.bg : COLORS.textMuted }}>
             {f.label}
           </button>

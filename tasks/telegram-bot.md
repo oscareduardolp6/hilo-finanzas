@@ -7,6 +7,8 @@ priority: 25
 
 Poder crear gastos mandando un mensaje a un bot de Telegram, sin abrir la app.
 
+**Relacionada:** [mcp-registrar-movimientos.md](mcp-registrar-movimientos.md) resuelve algo parecido narrándole a Claude, también desde el celular. Revisar si esta sigue haciendo falta.
+
 ## Problema que resuelve
 
 Registrar un gasto siempre requiere abrir Hilo. Un bot de Telegram permitiría mandar un mensaje de texto (p. ej. "150 en el súper") y que se registre como transacción directamente desde el chat.

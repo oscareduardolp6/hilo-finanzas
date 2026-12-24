@@ -4,11 +4,12 @@
    Compacta a propósito — los detalles de producto (`size`/`brand`/`quantity`)
    NO se muestran aquí, solo al abrir el movimiento. */
 
-import { ArrowRightLeft, Layers, Receipt, Split } from 'lucide-react';
+import { ArrowRightLeft, Layers, Receipt, Sparkles, Split } from 'lucide-react';
 import { IconFor } from '../design/icons';
 import { COLORS } from '../design/tokens';
 import { computeTransactionSavings, getBreakdown } from '../domain/breakdown';
 import { formatMoney } from '../domain/money';
+import { isFromClaude } from '../domain/source';
 import { getSplit, isPaidByOther } from '../domain/split';
 import type { Account, Category, InstallmentPlan, Transaction } from '../domain/types';
 import { highlightMatch } from './highlight';
@@ -57,6 +58,16 @@ function SplitBadge({ txn }: { txn: Transaction }) {
   );
 }
 
+/** La marca de "lo registró Claude", para revisarlo. Va junto a la descripción. */
+function SourceMark({ txn }: { txn: Transaction }) {
+  if (!isFromClaude(txn)) return null;
+  return (
+    <span role="img" aria-label="Registrado por Claude" title="Registrado por Claude" className="inline-block align-middle mr-1.5">
+      <Sparkles size={12} style={{ color: COLORS.accent }} />
+    </span>
+  );
+}
+
 export function TransactionRow({ txn, accounts, categories, plans, query, hideBalances, onClick }: TransactionRowProps) {
   const accById = (id: string | undefined) => accounts.find(a => a.id === id);
 
@@ -74,7 +85,7 @@ export function TransactionRow({ txn, accounts, categories, plans, query, hideBa
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <p className="truncate text-sm font-medium" style={{ color: COLORS.text }}>{txn.description ? highlightMatch(txn.description, query) : 'Transferencia'}</p>
+            <p className="truncate text-sm font-medium" style={{ color: COLORS.text }}><SourceMark txn={txn} />{txn.description ? highlightMatch(txn.description, query) : 'Transferencia'}</p>
             <p className="font-mono-custom text-sm font-semibold shrink-0" style={{ color: txn.taggedAsExpense ? COLORS.expense : COLORS.text }}>
               {!hideBalances && txn.taggedAsExpense ? '-' : ''}{formatMoney(txn.amount, hideBalances)}
             </p>
@@ -116,7 +127,7 @@ export function TransactionRow({ txn, accounts, categories, plans, query, hideBa
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-sm font-medium" style={{ color: COLORS.text }}>{txn.description ? highlightMatch(txn.description, query) : (cat ? cat.name : 'Movimiento')}</p>
+          <p className="truncate text-sm font-medium" style={{ color: COLORS.text }}><SourceMark txn={txn} />{txn.description ? highlightMatch(txn.description, query) : (cat ? cat.name : 'Movimiento')}</p>
           <p className="font-mono-custom text-sm font-semibold shrink-0" style={{ color: isExpense ? COLORS.expense : COLORS.income }}>
             {hideBalances ? '' : (isExpense ? '-' : '+')}{formatMoney(txn.amount, hideBalances)}
           </p>

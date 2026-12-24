@@ -98,8 +98,17 @@ export type SplitLink = {
   role: 'main' | 'extra';
 };
 
+/** Quién registró un movimiento, cuando no fue el usuario en la app. */
+export type TransactionSource = {
+  via: 'claude';
+  /** Identifica el registro que se pidió: repetirlo no lo cuenta dos veces. */
+  key: string;
+};
+
 type TransactionBase = Stamped & {
   id: string;
+  /** Agregado después, y ausente en casi todos: solo lo escribe el MCP (`mcp/`). */
+  source?: TransactionSource | null;
   /** ISO `YYYY-MM-DD`; las vistas por mes hacen prefix match sobre esto. */
   date: string;
   amount: number;

@@ -1,0 +1,43 @@
+# MCP de Hilo
+
+Servidor MCP remoto (Cloudflare Workers) para narrarle movimientos a Claude, también desde el celular, y que los registre en Hilo. Solo agrega y consulta: no edita ni borra. El porqué de cada decisión está en [agents/plans/mcp-registrar-movimientos.md](../agents/plans/mcp-registrar-movimientos.md).
+
+**La app no depende de esto.** Si el Worker se cae, solo se pierde la narración.
+
+## Cómo está armado
+
+| Carpeta | Qué hace | ¿Sirve para otro proyecto? |
+| --- | --- | --- |
+| `src/auth/` | Permiso, Google y sesión de Firebase | Sí |
+| `src/firestore/` | Cliente REST con transacciones | Sí |
+| `src/mcp/protocol.ts` | El protocolo MCP, sin SDK | Sí |
+| `src/hilo/` | Catálogo, saldos y registro | No |
+| `src/mcp/server.ts` | Las cinco herramientas | No |
+
+El dominio (`toTransaction`, `transactionEffect`, `layout.ts`…) se importa de `../src`. **Si cambia allá, hay que volver a desplegar aquí**, o el Worker seguirá con las reglas viejas.
+
+## Desplegar
+
+```bash
+npm install
+npm run typecheck
+npx wrangler deploy
+```
+
+La primera vez, además:
+
+1. `npx wrangler login --scopes account:read user:read workers:write workers_scripts:write workers_kv:write workers_tail:read`. Sin `--scopes` pide permisos de más, incluida la facturación.
+2. Pon tu dirección en `PUBLIC_URL` de `wrangler.jsonc`.
+3. En Google Cloud, en el **mismo proyecto que Firebase**, crea un cliente OAuth web con `PUBLIC_URL/callback` como URI de redireccionamiento.
+4. Guarda cada secreto de [.dev.vars.example](.dev.vars.example) con `npx wrangler secret put NOMBRE`.
+5. En Claude (web o escritorio): Plugins → Agregar → conector personalizado, con `PUBLIC_URL/mcp`. Al dar permiso, entra con la cuenta de Google **con la que usas Hilo**.
+
+## Probar
+
+Los unitarios corren con el `npm test` de la raíz; el registro contra Firestore, con `npm run test:emulator` ([test/emulator/mcp.test.ts](../test/emulator/mcp.test.ts)).
+
+El emulador es más permisivo que producción: acepta `beginTransaction` con sesión de usuario, y Firestore real lo niega.
+
+## CPU
+
+El plan gratuito da 10 ms por petición. Se ve en Cloudflare → Workers → hilo-mcp → Metrics. Por eso no se usan el SDK de MCP ni `zod`, y los movimientos del mes se leen sin convertirlos.

@@ -17,7 +17,7 @@ import { groupByDate } from '../../../../shared/domain/grouping';
 import { normalizeForSearch } from '../../../../shared/domain/search';
 import { HistoryPending } from '../../../../shared/ui/history-pending';
 import { computeKnownStores } from '../../../transactions/domain/queries';
-import { computeHistorySuggestions, filterHistoryTransactions } from '../../domain/filters';
+import { computeHistorySuggestions, computeTypeFilters, filterHistoryTransactions } from '../../domain/filters';
 import { HistoryView } from '../components/HistoryView';
 import { HistoryViewDesktop } from '../components/HistoryViewDesktop';
 
@@ -80,6 +80,8 @@ export function HistoryContainer({ desktop }: HistoryContainerProps) {
     [transactions, installmentPlans],
   );
 
+  const typeFilters = useMemo(() => computeTypeFilters(transactions, filterType), [transactions, filterType]);
+
   const View = desktop ? HistoryViewDesktop : HistoryView;
 
   return (
@@ -100,6 +102,7 @@ export function HistoryContainer({ desktop }: HistoryContainerProps) {
       searching={searching}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
+      typeFilters={typeFilters}
       filterType={filterType}
       onFilterType={setFilterType}
       filterCategory={filterCategory}

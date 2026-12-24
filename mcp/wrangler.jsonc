@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hilo-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Sin esto la librería de OAuth no acepta clientes identificados por URL (CIMD),
+  // que es como se presenta Claude.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // La dirección es pública; lo que protege los datos es el inicio de sesión. Todo
+  // lo demás son secretos (ver .dev.vars.example).
+  "vars": { "PUBLIC_URL": "https://hilo-mcp.oscarlopez.workers.dev" },
+  // El id lo agrega Wrangler al crearlo. No es secreto.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // Apagado a propósito: la URL de regreso de Google trae un código de acceso, y
+  // aquí se mueven datos financieros. El consumo de CPU se ve igual en Metrics.
+  "observability": { "enabled": false }
+}

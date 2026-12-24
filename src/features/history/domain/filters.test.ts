@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 import type { InstallmentPlan, Transaction } from '../../../shared/domain/types';
-import { computeHistorySuggestions, filterHistoryTransactions } from './filters';
+import { computeHistorySuggestions, computeTypeFilters, filterHistoryTransactions } from './filters';
 
 const enero = new Date(2026, 0, 1);
 const febrero = new Date(2026, 1, 1);
@@ -103,6 +103,23 @@ describe('filtro por tipo', () => {
 
   it('un gasto suelto no cuenta como MSI', () => {
     expect(ids(filterHistoryTransactions({ ...base, transactions: [gasto('g1', '2026-01-05')], filterType: 'msi' }))).toEqual([]);
+  });
+});
+
+describe('registrados por Claude', () => {
+  const deClaude = gasto('c1', '2026-01-06', { source: { via: 'claude', key: 'k' } });
+  const txns = [gasto('g1', '2026-01-05'), deClaude, gasto('g2', '2026-01-07', { source: null })];
+
+  it('el filtro deja solo los suyos y se compone con los demás', () => {
+    expect(ids(filterHistoryTransactions({ ...base, transactions: txns, filterType: 'claude' }))).toEqual(['c1']);
+    expect(filterHistoryTransactions({ ...base, transactions: txns, filterType: 'claude', monthCursor: febrero })).toEqual([]);
+  });
+
+  it('el botón solo aparece si hay alguno, o si ya está puesto', () => {
+    const botones = (list: Transaction[], tipo = 'all') => computeTypeFilters(list, tipo).map(f => f.id);
+    expect(botones(txns)).toContain('claude');
+    expect(botones([gasto('g1', '2026-01-05')])).not.toContain('claude');
+    expect(botones([], 'claude')).toContain('claude');
   });
 });
 
