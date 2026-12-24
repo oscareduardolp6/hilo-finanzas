@@ -43,5 +43,6 @@ El emulador es más permisivo que producción: acepta `beginTransaction` con ses
 El plan gratuito da 10 ms por petición. Se ve en Cloudflare → Workers → hilo-mcp → Metrics. Un Worker con tan poco uso casi siempre arranca en frío, así que cuenta lo que cuesta la *primera* vez. Por eso:
 
 - No se usan el SDK de MCP ni `zod`.
-- **Nada de `Intl` ni `toLocaleString`**, tampoco a través del dominio (`formatMoney`): solo cargarlo se llevaba la mitad de la petición.
 - Los movimientos del mes se leen sin convertirlos.
+
+Una petición con datos gasta de 9 a 12 ms: en el límite. Cloudflare tolera excesos esporádicos y solo corta si son constantes. Si cortara un registro, repetirlo es seguro: no cuenta doble. **Mide siempre en Cloudflare**: los tiempos en Node no se parecen.

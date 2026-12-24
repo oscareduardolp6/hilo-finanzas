@@ -171,4 +171,6 @@ Después de esa medición se pidió el JSON compacto a Firestore y se dejó de c
 
 Desde el celular: Claude mostró lo que entendió, registró el gasto, y al pedirle que lo repitiera avisó y no lo guardó. Oscar lo revisó en Hilo.
 
-Registrar gastó 11 y 12 ms de CPU, aún sobre los 10. La causa era `Intl` (fecha de México y formato de dinero): cargarlo en frío costaba más de la mitad. Se reemplazó por código propio, con pruebas que lo comparan contra el oficial y contra `formatMoney`. En la PC, un registro en frío bajó de ~25 a ~9.5 ms.
+Registrar gastó 11 y 12 ms de CPU, un poco sobre los 10. En la PC la mayor parte era `Intl` (fecha de México y formato de dinero), y se reemplazó por código propio: un registro en frío bajó ahí de ~25 a ~9.5 ms. **En Cloudflare no se notó**: 9 ms la consulta y 12 ms el registro siguientes, igual que antes. Medir en Node no sirvió para predecirlo.
+
+Se deja así. Todas las peticiones terminaron bien, Cloudflare solo corta si el exceso es constante, y si cortara un registro, repetirlo no lo cuenta doble. Si algún día aparece `exceededCpu` en Metrics, lo siguiente es perfilar en `workerd` o pasar al plan de pago.
