@@ -4,6 +4,7 @@
    una cuenta recalcula su saldo mostrado sin tocar un solo movimiento. */
 
 import type { Effect } from '../../../shared/domain/effect';
+import { isPending } from '../../../shared/domain/pending';
 import type { Account, Transaction } from '../../../shared/domain/types';
 
 /** Saldo por id de cuenta. */
@@ -20,7 +21,7 @@ export function computeAccountBalance(account: BalanceInput, transactions: Trans
   for (const t of transactions) {
     if (t.type === 'income' && t.accountId === account.id) bal += t.amount;
     else if (t.type === 'expense' && t.accountId === account.id) bal -= t.amount;
-    else if (t.type === 'transfer') {
+    else if (t.type === 'transfer' && !isPending(t)) {
       // Sin `else`: una transferencia de una cuenta a sí misma se neutraliza.
       if (t.fromAccountId === account.id) bal -= t.amount;
       if (t.toAccountId === account.id) bal += t.amount;

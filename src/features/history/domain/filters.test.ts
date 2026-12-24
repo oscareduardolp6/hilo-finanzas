@@ -240,3 +240,19 @@ describe('desglose', () => {
     expect(filterHistoryTransactions({ ...base, transactions: [cena], searching: true, q: 'amex' }).map(t => t.id)).toEqual(['cena']);
   });
 });
+
+describe('por transferir', () => {
+  const pendiente = { ...gasto('p1', '2026-01-06'), type: 'transfer', fromAccountId: 'a1', toAccountId: 'a2', pending: true } as Transaction;
+  const txns = [gasto('g1', '2026-01-05'), pendiente, { ...pendiente, id: 'p2', pending: false } as Transaction];
+
+  it('deja solo las transferencias que faltan', () => {
+    expect(ids(filterHistoryTransactions({ ...base, transactions: txns, filterType: 'pending' }))).toEqual(['p1']);
+  });
+
+  it('el botón solo aparece si hay alguna, o si ya está puesto', () => {
+    const botones = (list: Transaction[], puesto = 'all') => computeTypeFilters(list, puesto).map(f => f.id);
+    expect(botones(txns)).toContain('pending');
+    expect(botones([gasto('g1', '2026-01-05')])).not.toContain('pending');
+    expect(botones([], 'pending')).toContain('pending');
+  });
+});

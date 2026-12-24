@@ -5,6 +5,7 @@
    mandan en pantalla — `effect.test.ts` compara los tres. Va en centavos para
    que miles de sumas y restas no acumulen error de redondeo. */
 
+import { isPending } from './pending';
 import type { Transaction } from './types';
 
 export type Cents = Record<string, number>;
@@ -28,7 +29,7 @@ const addInto = (target: Effect, t: Transaction): void => {
   const amount = toCents(t.amount);
   if (t.type === 'income') bump(target.accounts, t.accountId, amount);
   else if (t.type === 'expense') bump(target.accounts, t.accountId, -amount);
-  else if (t.type === 'transfer') {
+  else if (t.type === 'transfer' && !isPending(t)) {
     bump(target.accounts, t.fromAccountId, -amount);
     bump(target.accounts, t.toAccountId, amount);
   }

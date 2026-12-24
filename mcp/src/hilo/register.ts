@@ -11,6 +11,7 @@ import { toTransaction } from '../../../src/features/transactions/domain/to-tran
 import type { NewTransaction } from '../../../src/features/transactions/domain/to-transaction';
 import { addEffects, transactionEffect } from '../../../src/shared/domain/effect';
 import { uid as newId } from '../../../src/shared/domain/ids';
+import { isPending } from '../../../src/shared/domain/pending';
 import type { Transaction, TransactionType } from '../../../src/shared/domain/types';
 import { BALANCES_PATH, monthOf } from '../../../src/shared/infrastructure/cloud/layout';
 import type { Firestore, Write } from '../firestore/client';
@@ -36,7 +37,7 @@ const COMMON_FIELDS = ['monto', 'descripcion', 'fecha', 'repeticion', 'categoria
 const FIELDS: Record<TransactionType, readonly string[]> = {
   expense: [...COMMON_FIELDS, 'cuenta_id', 'tienda', 'plan_msi_id'],
   income: [...COMMON_FIELDS, 'cuenta_id'],
-  transfer: [...COMMON_FIELDS, 'cuenta_origen_id', 'cuenta_destino_id', 'tienda', 'plan_msi_id'],
+  transfer: [...COMMON_FIELDS, 'cuenta_origen_id', 'cuenta_destino_id', 'tienda', 'plan_msi_id', 'pendiente'],
 };
 
 export function parseAmount(value: unknown): number {
@@ -58,6 +59,12 @@ export function parseDate(value: string | null, today: string): string {
 function parseRepetition(value: unknown): number {
   if (value === undefined || value === null) return 1;
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 50) return reject('"repeticion" debe ser un entero desde 1.');
+  return value;
+}
+
+function parsePending(value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value !== 'boolean') return reject('"pendiente" debe ser true o false.');
   return value;
 }
 
@@ -104,6 +111,8 @@ function buildTransaction(type: TransactionType, args: ToolArgs, data: Dataset, 
   if (draft.store && !taggedAsExpense) reject('"tienda" solo aplica si la transferencia cuenta como gasto (con "categoria_id").');
   return toTransaction(type, {
     ...draft, fromAccountId, toAccountId, taggedAsExpense, categoryId, installmentPlanId: msi?.id ?? null,
+    // Sin la marca no se escribe el campo: así la huella de lo demás no cambia.
+    ...(parsePending(args['pendiente']) ? { pending: true } : {}),
   }, date);
 }
 
@@ -150,6 +159,7 @@ function describe(t: NewTransaction | Transaction, data: Dataset): string {
     t.type === 'transfer' ? `${account(t.fromAccountId)} → ${account(t.toAccountId)}` : account(t.accountId),
     category && (t.type === 'transfer' ? `cuenta como gasto en ${category}` : category),
     plan && `abono a MSI "${plan}"`, t.store, t.description, t.date,
+    t.type === 'transfer' && t.pending && 'por transferir',
   ].filter(Boolean).join(' · ');
 }
 
@@ -188,6 +198,9 @@ export function register({ db, uid, now }: RegisterDeps, type: TransactionType, 
         serverTime: ['updatedAt'],
       },
     ];
+    if (isPending(transaction)) {
+      return { writes, result: { status: 'saved', message: `Registrado: ${describe(transaction, data)}.\nLos saldos no cambian hasta que haga la transferencia y la marque como hecha en Hilo.` } };
+    }
     const after = computeBalances([...data.accounts], [], addEffects(data.balances, effect));
     const balances = accountsOf(fields).map((a) => `${data.accounts.find((x) => x.id === a)!.name}: ${money(after[a])}`);
     return { writes, result: { status: 'saved', message: `Registrado: ${describe(transaction, data)}.\nSaldo ahora: ${balances.join(', ')}.` } };

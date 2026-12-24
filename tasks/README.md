@@ -42,7 +42,7 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | [Módulo de inteligencia: análisis con IA de los últimos 6 meses](modulo-inteligencia.md) | 10 | Pendiente |
 | [Acceso rápido en la cortina de accesos rápidos de Android](acceso-rapido-android.md) | 12 | Pendiente |
 | [Soporte multiidioma (agregar inglés)](multiidioma.md) | 13 | Pendiente |
-| [Flujo para consolidar gastos pendientes de transferencia](consolidar-gastos-pendientes.md) | 14 | Pendiente |
+| [Flujo para consolidar gastos pendientes de transferencia](consolidar-gastos-pendientes.md) | 14 | Implementada |
 | [Reaccionar a gastos detectados en notificaciones](gastos-desde-notificaciones.md) | 14 | Pendiente |
 | [Módulo de gasolina: rendimiento y dónde he cargado](gasolina-tracking.md) | 15 | Pendiente |
 | [Modo comprador: dónde me conviene comprar](comparador-precios.md) | 15 | Pendiente |

@@ -218,3 +218,36 @@ describe('ticket dividido', () => {
     expect(result.transactions.map((t) => t.id)).toEqual(['t1', 'p_vales']);
   });
 });
+
+describe('transferencia pendiente', () => {
+  const draft = { ...base, fromAccountId: 'a1', toAccountId: 'a2', taggedAsExpense: true, categoryId: 'comida' };
+  const save = (transactions: Transaction[], editingId: string | null, extra: object) =>
+    runRIO(saveTransaction({ transactions, formType: 'transfer', editingId }, { ...draft, ...extra }), deps).transactions;
+
+  it('si nunca se tocó la marca, el campo ni se escribe', () => {
+    expect(save([], null, {})[0]).not.toHaveProperty('pending');
+  });
+
+  it('se crea, se conserva al editar otra cosa y se puede apagar', () => {
+    const creada = save([], null, { pending: true });
+    expect(creada[0]).toMatchObject({ pending: true, amount: 250 });
+    const editada = save(creada, 'txn_fijo', { pending: true, amount: '300' });
+    expect(editada[0]).toMatchObject({ pending: true, amount: 300 });
+    expect(save(editada, 'txn_fijo', { pending: false })[0]).toMatchObject({ pending: false });
+  });
+
+  it('en un ticket dividido solo espera el pago principal: los extra ya se hicieron', () => {
+    const [main, extra] = save([], null, {
+      pending: true, payments: [{ id: 'p1', kind: 'account', accountId: 'a3', payerName: '', amount: '50', items: [] }],
+    });
+    expect(main).toMatchObject({ type: 'transfer', amount: 200, pending: true });
+    expect(extra).toMatchObject({ type: 'expense', amount: 50 });
+    expect(extra).not.toHaveProperty('pending');
+  });
+
+  it('un gasto normal nunca queda pendiente', () => {
+    const { transactions } = runRIO(
+      saveTransaction({ transactions: [], formType: 'expense', editingId: null }, { ...base, accountId: 'a1', categoryId: 'comida', pending: true }), deps);
+    expect(transactions[0]).not.toHaveProperty('pending');
+  });
+});

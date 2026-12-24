@@ -15,6 +15,7 @@ import { useHiloStore } from '../../../../app/store-context';
 import { addMonths, monthKey } from '../../../../shared/domain/dates';
 import { HistoryPending } from '../../../../shared/ui/history-pending';
 import { computeBalances, computeTotalBalance } from '../../../accounts/domain/balance';
+import { computePendingRoutes, sumAmounts } from '../../../consolidation/domain/routes';
 import { activePlans as selectActivePlans } from '../../../installments/domain/grouping';
 import { computePlanProgress } from '../../../installments/domain/progress';
 import { computePeriodTransactions, computeRecentTxns } from '../../../transactions/domain/queries';
@@ -39,6 +40,7 @@ export function HomeContainer({ desktop }: HomeContainerProps) {
   const showCategoryInHistory = useHiloStore((s) => s.showCategoryInHistory);
   const openPlanForm = useHiloStore((s) => s.openPlanForm);
   const openEditSheet = useHiloStore((s) => s.openEditSheet);
+  const setPendingModalOpen = useHiloStore((s) => s.setPendingModalOpen);
 
   const missing = useHiloStore((s) => s.missing);
   const monthReady = useHiloStore((s) => selectMonthReady(s, monthKey(s.monthCursor)));
@@ -60,6 +62,12 @@ export function HomeContainer({ desktop }: HomeContainerProps) {
     [periodTransactions, categories],
   );
   const recentTxns = useMemo(() => computeRecentTxns(periodTransactions, 5), [periodTransactions]);
+
+  // De todos los meses, no del que se mira: lo que falta transferir no caduca.
+  const pendingTransfers = useMemo(() => {
+    const list = computePendingRoutes(transactions).flatMap((r) => r.transactions);
+    return { total: sumAmounts(list), count: list.length };
+  }, [transactions]);
 
   const planProgress = useMemo(
     () => computePlanProgress(installmentPlans, transactions, missing),
@@ -93,6 +101,8 @@ export function HomeContainer({ desktop }: HomeContainerProps) {
       onSeeMsi={() => setActiveTab('msi')}
       onOpenMsiPlan={openPlanForm}
       onOpenTxn={openEditSheet}
+      pendingTransfers={pendingTransfers}
+      onOpenPending={() => setPendingModalOpen(true)}
       hideBalances={hideBalances}
       pending={monthReady ? undefined : <HistoryPending failed={historyFailed} />}
     />

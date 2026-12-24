@@ -4,11 +4,12 @@
    Compacta a propósito — los detalles de producto (`size`/`brand`/`quantity`)
    NO se muestran aquí, solo al abrir el movimiento. */
 
-import { ArrowRightLeft, Layers, Receipt, Sparkles, Split } from 'lucide-react';
+import { ArrowRightLeft, Clock, Layers, Receipt, Sparkles, Split } from 'lucide-react';
 import { IconFor } from '../design/icons';
 import { COLORS } from '../design/tokens';
 import { computeTransactionSavings, getBreakdown } from '../domain/breakdown';
 import { formatMoney } from '../domain/money';
+import { isPending } from '../domain/pending';
 import { isFromClaude } from '../domain/source';
 import { getSplit, isPaidByOther } from '../domain/split';
 import type { Account, Category, InstallmentPlan, Transaction } from '../domain/types';
@@ -91,6 +92,12 @@ export function TransactionRow({ txn, accounts, categories, plans, query, hideBa
             </p>
           </div>
           <p className="text-xs mt-0.5 truncate" style={{ color: COLORS.textMuted }}>{fromAcc ? fromAcc.name : '—'} → {toAcc ? toAcc.name : '—'}</p>
+          {isPending(txn) && (
+            <div className="flex items-center gap-1.5 mt-1.5 pl-2" style={{ borderLeft: `2px dashed ${COLORS.accent}` }}>
+              <Clock size={12} style={{ color: COLORS.accent }} />
+              <span className="text-xs font-medium" style={{ color: COLORS.accent }}>Por transferir</span>
+            </div>
+          )}
           {cat && CatIcon && (
             <div className="flex items-center gap-1.5 mt-1.5 pl-2" style={{ borderLeft: `2px dashed ${cat.color}` }}>
               <CatIcon size={12} style={{ color: cat.color }} />

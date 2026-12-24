@@ -18,6 +18,8 @@ import { TransactionRow } from '../../../../shared/ui/transaction-row';
 import type { Balances } from '../../../accounts/domain/balance';
 import type { CategoryTotal } from '../../domain/totals';
 import { ExpenseDonut } from './ExpenseDonut';
+import { PendingTransfersCard } from './PendingTransfersCard';
+import type { PendingSummary } from './PendingTransfersCard';
 
 export type HomeViewProps = {
   monthCursor: Date;
@@ -41,6 +43,9 @@ export type HomeViewProps = {
   onSeeMsi: () => void;
   onOpenMsiPlan: (plan: InstallmentPlan) => void;
   onOpenTxn: (txn: Transaction) => void;
+  /** Lo que falta transferir, de cualquier mes. */
+  pendingTransfers: PendingSummary;
+  onOpenPending: () => void;
   /** Modo privado: todo monto se reemplaza por un placeholder. */
   hideBalances?: boolean;
   /** Lo que va en lugar de los datos del mes mientras no se han cargado. */
@@ -51,7 +56,7 @@ export function HomeView({
   monthCursor, onPrevMonth, onNextMonth, totalBalance, totalIncome, totalExpense,
   categoryTotals, accounts, balances, recentTxns, categories, installmentPlans,
   activePlans, planProgress, onSliceClick, onSeeAll, onSeeMsi, onOpenMsiPlan, onOpenTxn,
-  hideBalances, pending,
+  pendingTransfers, onOpenPending, hideBalances, pending,
 }: HomeViewProps) {
   return (
     <div className="pt-2">
@@ -84,6 +89,12 @@ export function HomeView({
           </div>
         </div>
       </div>
+
+      {pendingTransfers.count > 0 && (
+        <div className="mt-4">
+          <PendingTransfersCard summary={pendingTransfers} onOpen={onOpenPending} hideBalances={hideBalances} />
+        </div>
+      )}
 
       <div className="rounded-2xl p-5 mt-4" style={{ backgroundColor: COLORS.surface }}>
         <p className="text-sm font-semibold font-display mb-2" style={{ color: COLORS.text }}>Gastos por categoría</p>

@@ -43,6 +43,8 @@ export type TransactionFormDraft = {
   fromAccountId?: string;
   toAccountId?: string;
   taggedAsExpense?: boolean;
+  /** La transferencia aún no se hace en el banco. Ausente = nunca se tocó. */
+  pending?: boolean | null;
   installmentPlanId?: string | null;
   benefitProgramId?: string | null;
   size?: string | null;

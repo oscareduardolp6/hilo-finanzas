@@ -1,6 +1,6 @@
 # MCP de Hilo
 
-Servidor MCP remoto (Cloudflare Workers) para narrarle movimientos a Claude, también desde el celular, y que los registre en Hilo, y para preguntarle por los gastos. Solo agrega y consulta: no edita ni borra. El porqué de cada decisión está en los planes de [registro](../agents/plans/mcp-registrar-movimientos.md) y de [análisis](../agents/plans/mcp-analisis-gastos.md).
+Servidor MCP remoto (Cloudflare Workers) para narrarle movimientos a Claude, también desde el celular, y que los registre en Hilo, y para preguntarle por los gastos. Solo agrega y consulta: no edita ni borra. También registra transferencias pendientes y dice cuánto falta transferir; marcarlas como hechas es solo en la app. El porqué de cada decisión está en los planes de [registro](../agents/plans/mcp-registrar-movimientos.md) y de [análisis](../agents/plans/mcp-analisis-gastos.md).
 
 **La app no depende de esto.** Si el Worker se cae, solo se pierde la narración.
 
@@ -12,7 +12,7 @@ Servidor MCP remoto (Cloudflare Workers) para narrarle movimientos a Claude, tam
 | `src/firestore/` | Cliente REST con transacciones | Sí |
 | `src/mcp/protocol.ts` | El protocolo MCP, sin SDK | Sí |
 | `src/hilo/` | Catálogo, saldos, registro y análisis | No |
-| `src/mcp/server.ts` | Las siete herramientas | No |
+| `src/mcp/server.ts` | Las ocho herramientas | No |
 
 El dominio (`toTransaction`, `transactionEffect`, `layout.ts`, los totales de Inicio…) se importa de `../src`. **Si cambia allá, hay que volver a desplegar aquí**, o el Worker seguirá con las reglas viejas.
 

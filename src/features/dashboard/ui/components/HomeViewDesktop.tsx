@@ -14,12 +14,13 @@ import { MsiPlanCard } from '../../../../shared/ui/msi-plan-card';
 import { TransactionRow } from '../../../../shared/ui/transaction-row';
 import { ExpenseDonut } from './ExpenseDonut';
 import type { HomeViewProps } from './HomeView';
+import { PendingTransfersCard } from './PendingTransfersCard';
 
 export function HomeViewDesktop({
   monthCursor, onPrevMonth, onNextMonth, totalBalance, totalIncome, totalExpense,
   categoryTotals, accounts, balances, recentTxns, categories, installmentPlans,
   activePlans, planProgress, onSliceClick, onSeeAll, onSeeMsi, onOpenMsiPlan, onOpenTxn,
-  hideBalances, pending,
+  pendingTransfers, onOpenPending, hideBalances, pending,
 }: HomeViewProps) {
   return (
     <div className="grid grid-cols-3 gap-6">
@@ -57,6 +58,8 @@ export function HomeViewDesktop({
             </div>
           </div>
         </div>
+
+        <PendingTransfersCard summary={pendingTransfers} onOpen={onOpenPending} hideBalances={hideBalances} />
 
         <div className="rounded-2xl p-6" style={{ backgroundColor: COLORS.surface }}>
           <p className="text-sm font-semibold font-display mb-3" style={{ color: COLORS.text }}>Gastos por categoría</p>

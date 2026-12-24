@@ -10,6 +10,7 @@ import { createFirestore } from '../../mcp/src/firestore/client';
 import { createServer } from '../../mcp/src/mcp/server';
 import { computeBalances } from '../../src/features/accounts/domain/balance';
 import { computePlanProgress } from '../../src/features/installments/domain/progress';
+import { isPending } from '../../src/shared/domain/pending';
 import { diffState } from '../../src/shared/domain/state-diff';
 import type { DataState, Transaction } from '../../src/shared/domain/types';
 import { HOST, NOW, PORT, balancesOf, closeAll, device, monthsOf, newUid, ok, open, pull, writeBlob } from './helpers';
@@ -237,6 +238,55 @@ describe('reintentos y duplicados', () => {
     await ok(pc.cloud.saveChanges(diffState(con, { ...con, transactions: con.transactions.filter((x) => x !== t) })));
     expect((await call('registrar_gasto', gasto)).text).toContain('Registrado');
     expect((await nuevos()).map((x) => x.id)).not.toContain(t.id);
+  });
+});
+
+describe('pendientes de transferir', () => {
+  const compra = { cuenta_origen_id: 'nu', cuenta_destino_id: 'amex', categoria_id: 'comida', pendiente: true };
+  const pendientes = async () => JSON.parse((await call('consultar_pendientes')).text);
+
+  it('se registran sin mover saldos; consolidar en la app los mueve una sola vez', async () => {
+    const saldos = await balancesOf(pc.db, uid);
+    const { text } = await call('registrar_transferencia', { ...compra, monto: 200, descripcion: 'Palomitas' });
+    expect(text).toContain('Los saldos no cambian');
+    await call('registrar_transferencia', { ...compra, monto: 20, descripcion: 'Agua' });
+    // Misma cuenta, monto y día que el agua: pide confirmar, como cualquier parecido.
+    const dulces = { ...compra, monto: 20, descripcion: 'Dulces' };
+    expect((await call('registrar_transferencia', dulces)).isError).toBe(true);
+    await call('registrar_transferencia', { ...dulces, repeticion: 2 });
+
+    expect(await nuevos()).toHaveLength(3);
+    expect((await balancesOf(pc.db, uid)).accounts).toEqual(saldos.accounts);
+    expect(await pendientes()).toMatchObject({ total_por_transferir: 240, transferencias: [{ de: 'Nu', a: 'Amex', total: 240 }] });
+    const con = await expectIntact();
+
+    const hechas = con.transactions.map((t) => (isPending(t) ? { ...t, pending: false, updatedAt: NOW + 1 } : t));
+    const cambios = diffState(con, { ...con, transactions: hechas });
+    await ok(pc.cloud.saveChanges(cambios));
+    await ok(pc.cloud.saveChanges(cambios));
+    const despues = await balancesOf(pc.db, uid);
+    expect(despues.accounts['nu']).toBe(saldos.accounts['nu']! - 24000);
+    expect(despues.accounts['amex']).toBe(saldos.accounts['amex']! + 24000);
+    expect(await pendientes()).toMatchObject({ total_por_transferir: 0 });
+
+    // Reintentar el registro original no revive el pendiente.
+    expect((await call('registrar_transferencia', { ...compra, monto: 200, descripcion: 'Palomitas' })).text).toContain('Ya estaba registrado');
+    expect(await nuevos()).toHaveLength(3);
+    await expectIntact();
+  });
+
+  it('un abono MSI pendiente avanza el plan sin mover cuentas', async () => {
+    const saldos = await balancesOf(pc.db, uid);
+    await call('registrar_transferencia', { monto: 300, cuenta_origen_id: 'nu', cuenta_destino_id: 'amex', plan_msi_id: 'tv', pendiente: true });
+    expect(await balancesOf(pc.db, uid)).toMatchObject({ accounts: saldos.accounts, plans: { tv: 30000 } });
+    await expectIntact();
+  });
+
+  it('sin la marca, el campo no se escribe; un gasto no la acepta', async () => {
+    await call('registrar_transferencia', { ...compra, monto: 7, pendiente: false });
+    expect((await nuevos())[0]).not.toHaveProperty('pending');
+    await expect(call('registrar_gasto', { ...gasto, pendiente: true })).rejects.toThrow(/desconocido/);
+    await expect(call('registrar_transferencia', { ...compra, monto: 8, pendiente: 'sí' })).rejects.toThrow(/true o false/);
   });
 });
 

@@ -18,6 +18,8 @@ import { createBenefitsSlice } from '../../features/benefits/store/benefits-slic
 import type { BenefitsSlice } from '../../features/benefits/store/benefits-slice';
 import { createCategoriesSlice } from '../../features/categories/store/categories-slice';
 import type { CategoriesSlice } from '../../features/categories/store/categories-slice';
+import { createConsolidationSlice } from '../../features/consolidation/store/consolidation-slice';
+import type { ConsolidationSlice } from '../../features/consolidation/store/consolidation-slice';
 import { createDashboardSlice } from '../../features/dashboard/store/dashboard-slice';
 import type { DashboardSlice } from '../../features/dashboard/store/dashboard-slice';
 import { createMonefySlice } from '../../features/monefy-import/store/monefy-slice';
@@ -53,7 +55,8 @@ export type HiloStore = DataSlice &
   MonefySlice &
   ReceiptSlice &
   SettingsActionsSlice &
-  BenefitsSlice;
+  BenefitsSlice &
+  ConsolidationSlice;
 
 export type HiloStoreApi = ReturnType<typeof createHiloStore>;
 
@@ -73,6 +76,7 @@ export const createHiloStore = (deps: Deps) =>
       ...createReceiptSlice(deps)(...args),
       ...createSettingsActionsSlice(deps)(...args),
       ...createBenefitsSlice(deps)(...args),
+      ...createConsolidationSlice(deps)(...args),
     })),
   );
 
@@ -80,5 +84,5 @@ export { selectDataState } from './data-slice';
 export type {
   DataSlice, UiSlice, SettingsSlice, AccountsSlice, TransactionsSlice, CategoriesSlice,
   InstallmentsSlice, DashboardSlice, BackupSlice, MonefySlice, ReceiptSlice,
-  SettingsActionsSlice, BenefitsSlice,
+  SettingsActionsSlice, BenefitsSlice, ConsolidationSlice,
 };

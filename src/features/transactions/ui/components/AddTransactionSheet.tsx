@@ -9,7 +9,7 @@
    borrador pero el usuario puede cambiar sin tocarlo. */
 
 import { useEffect, useMemo, useState } from 'react';
-import { Layers, Link2, Receipt, Split, Trash2, X } from 'lucide-react';
+import { Clock, Layers, Link2, Receipt, Split, Trash2, X } from 'lucide-react';
 import { ACCOUNT_SEARCH_THRESHOLD, COLORS } from '../../../../shared/design/tokens';
 import { accountNameMatches } from '../../../../shared/domain/search';
 import type {
@@ -352,6 +352,23 @@ export function AddTransactionSheet({
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {formType === 'transfer' && (
+        <div className="px-5 mt-5">
+          <button role="switch" aria-checked={!!form.pending} onClick={() => setForm(f => ({ ...f, pending: !f.pending }))} className="w-full flex items-center justify-between p-3 rounded-xl" style={{ backgroundColor: COLORS.surfaceAlt }}>
+            <div className="flex items-center gap-2">
+              <Clock size={16} style={{ color: COLORS.accent }} />
+              <span className="text-sm font-medium" style={{ color: COLORS.text }}>Aún no la hago</span>
+            </div>
+            <div className="w-10 h-6 rounded-full relative transition-colors" style={{ backgroundColor: form.pending ? COLORS.accent : COLORS.border }}>
+              <div className="w-5 h-5 rounded-full absolute top-0.5 transition-all" style={{ backgroundColor: COLORS.bg, left: form.pending ? 18 : 2 }} />
+            </div>
+          </button>
+          <p className="text-xs mt-2 px-1" style={{ color: COLORS.textFaint }}>
+            Queda en "Por transferir" y no cambia el saldo de tus cuentas hasta que la marques como hecha.
+          </p>
         </div>
       )}
 

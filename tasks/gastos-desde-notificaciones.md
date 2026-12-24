@@ -24,6 +24,8 @@ Un cargo con tarjeta genera una notificación del banco casi al instante ("Compr
 - Nunca registrar nada solo sin que el usuario lo confirme, al menos al inicio: un parseo equivocado ensucia el balance.
 - Deduplicar: si el usuario ya capturó ese gasto a mano, o llega la notificación dos veces (compra + confirmación), no debe duplicarse.
 
+> El "pendiente" ya existe: una transferencia con `pending: true` (ver [consolidar-gastos-pendientes.md](consolidar-gastos-pendientes.md)). Esta tarea solo tendría que detectar el gasto y crearlo; no hace falta una colección nueva.
+
 ## Dudas abiertas
 
 - **Requiere app nativa.** Leer notificaciones del sistema no es posible desde una PWA; en Android implica un `NotificationListenerService` (con permiso especial que el usuario concede a mano) y en iOS directamente no hay equivalente. Depende de [app-movil-nativa.md](app-movil-nativa.md), que hoy es prioridad baja — esta tarea no puede arrancar antes, o hay que subir la prioridad de esa. Alternativas sin app nativa: reenviar los correos/SMS del banco a algún lado, o atajos del sistema (Shortcuts en iOS, Tasker/MacroDroid en Android) que llamen a Hilo.

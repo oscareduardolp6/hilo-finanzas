@@ -461,3 +461,27 @@ describe('pago dividido', () => {
     expect(screen.queryByRole('button', { name: 'Dividir el pago' })).not.toBeInTheDocument();
   });
 });
+
+describe('transferencia que aún no se hace', () => {
+  it('el interruptor la guarda como pendiente, y al reabrirla sigue encendido', async () => {
+    const { user, store } = await abrirHoja('transfer');
+    await user.type(screen.getByPlaceholderText('0.00'), '200');
+    await user.click(screen.getByRole('switch', { name: 'Aún no la hago' }));
+    await user.click(screen.getByRole('button', { name: 'Agregar' }));
+
+    const [t] = store.getState().transactions;
+    expect(t).toMatchObject({ type: 'transfer', amount: 200, pending: true });
+
+    store.getState().openEditSheet(t!);
+    const interruptor = await screen.findByRole('switch', { name: 'Aún no la hago' });
+    expect(interruptor).toHaveAttribute('aria-checked', 'true');
+    await user.click(interruptor);
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(store.getState().transactions[0]).toMatchObject({ pending: false });
+  });
+
+  it('un gasto no lo ofrece', async () => {
+    await abrirHoja('expense');
+    expect(screen.queryByRole('switch', { name: 'Aún no la hago' })).not.toBeInTheDocument();
+  });
+});

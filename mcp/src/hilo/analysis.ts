@@ -7,6 +7,7 @@ import { filterHistoryTransactions } from '../../../src/features/history/domain/
 import { computeTotalExpense, computeTotalIncome } from '../../../src/features/dashboard/domain/totals';
 import { computeSpendingSummary, storeKey } from '../../../src/features/insights/domain/spending-summary';
 import { computeCategoryPortions, getBreakdown } from '../../../src/features/transactions/domain/breakdown';
+import { isPending } from '../../../src/shared/domain/pending';
 import { normalizeForSearch } from '../../../src/shared/domain/search';
 import { getSplit, isPaidByOther } from '../../../src/shared/domain/split';
 import type { Transaction } from '../../../src/shared/domain/types';
@@ -39,6 +40,9 @@ function monthsBetween(from: string, to: string): string[] {
   if (last - first >= MAX_MONTHS) return reject(`El periodo no puede pasar de ${MAX_MONTHS} meses. Divídelo en varias llamadas.`);
   return Array.from({ length: last - first + 1 }, (_, i) => monthAt(first + i));
 }
+
+/** Los últimos `count` meses hasta `last`, del más viejo al más nuevo. */
+export const monthsBack = (last: string, count: number): string[] => monthsBetween(monthAt(monthIndex(last) - count + 1), last);
 
 function month(args: ToolArgs, field: string): string | null {
   const value = text(args, field);
@@ -155,6 +159,7 @@ function describe(t: Transaction, data: Dataset, categoryId: string | null) {
     fecha: t.date,
     tipo: t.type === 'expense' ? 'gasto' : t.type === 'income' ? 'ingreso' : 'transferencia',
     cuenta_como_gasto: t.type === 'transfer' ? !!t.taggedAsExpense : undefined,
+    por_transferir: isPending(t) || undefined,
     monto: cents(t.amount),
     monto_en_esta_categoria: inCategory === cents(t.amount) ? undefined : inCategory,
     categoria: category(t.categoryId),

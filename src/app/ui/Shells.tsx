@@ -17,6 +17,7 @@ import { AccountFormContainer } from '../../features/accounts/ui/containers/Acco
 import { BackupContainer } from '../../features/backup/ui/containers/BackupContainer';
 import { BenefitsContainer } from '../../features/benefits/ui/containers/BenefitsContainer';
 import { ExcludedCategoriesContainer } from '../../features/categories/ui/containers/ExcludedCategoriesContainer';
+import { PendingTransfersContainer } from '../../features/consolidation/ui/containers/PendingTransfersContainer';
 import { HomeContainer } from '../../features/dashboard/ui/containers/HomeContainer';
 import { EvolutionContainer } from '../../features/evolution/ui/containers/EvolutionContainer';
 import { HistoryContainer } from '../../features/history/ui/containers/HistoryContainer';
@@ -46,7 +47,7 @@ function ActiveTab({ desktop }: ShellProps) {
   return null;
 }
 
-/** Las nueve hojas. Cada una decide sola si está abierta, así que montarlas
+/** Las diez hojas. Cada una decide sola si está abierta, así que montarlas
  *  siempre no cuesta nada y evita que los dos árboles se desincronicen. */
 function Sheets({ desktop }: ShellProps) {
   return (
@@ -60,6 +61,7 @@ function Sheets({ desktop }: ShellProps) {
       <BackupContainer desktop={desktop} />
       <BenefitsContainer desktop={desktop} />
       <ExcludedCategoriesContainer desktop={desktop} />
+      <PendingTransfersContainer desktop={desktop} />
     </>
   );
 }

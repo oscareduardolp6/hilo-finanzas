@@ -6,13 +6,15 @@
 
 import { monthKey } from '../../../shared/domain/dates';
 import { normalizeForSearch } from '../../../shared/domain/search';
+import { isPending } from '../../../shared/domain/pending';
 import { isFromClaude } from '../../../shared/domain/source';
 import type { InstallmentPlan, Transaction } from '../../../shared/domain/types';
 import { breakdownSearchText, computeCategoryPortions } from '../../transactions/domain/breakdown';
 
-/** `'msi'` y `'claude'` no son un `type` de movimiento: son "tiene plan MSI
- *  vinculado" y "lo registró Claude", y por eso se filtran distinto. */
-export type HistoryFilterType = 'all' | 'expense' | 'income' | 'transfer' | 'msi' | 'claude';
+/** `'msi'`, `'pending'` y `'claude'` no son un `type` de movimiento: son "tiene
+ *  plan MSI vinculado", "falta hacer la transferencia" y "lo registró Claude", y
+ *  por eso se filtran distinto. */
+export type HistoryFilterType = 'all' | 'expense' | 'income' | 'transfer' | 'msi' | 'pending' | 'claude';
 
 export const HISTORY_TYPE_FILTERS: { id: HistoryFilterType; label: string }[] = [
   { id: 'all', label: 'Todos' },
@@ -22,12 +24,19 @@ export const HISTORY_TYPE_FILTERS: { id: HistoryFilterType; label: string }[] = 
   { id: 'msi', label: 'MSI' },
 ];
 
-/** El botón de Claude solo aparece si hay algo que filtrar (o si ya está puesto):
- *  quien no usa el MCP no lo ve nunca. */
-export const computeTypeFilters = (transactions: Transaction[], filterType: string) =>
-  filterType === 'claude' || transactions.some(isFromClaude)
-    ? [...HISTORY_TYPE_FILTERS, { id: 'claude' as const, label: 'De Claude' }]
-    : HISTORY_TYPE_FILTERS;
+const OPTIONAL_TYPE_FILTERS: { id: HistoryFilterType; label: string; matches: (t: Transaction) => boolean }[] = [
+  { id: 'pending', label: 'Por transferir', matches: isPending },
+  { id: 'claude', label: 'De Claude', matches: isFromClaude },
+];
+
+/** Estos botones solo aparecen si hay algo que filtrar (o si ya están puestos):
+ *  quien no usa el MCP, por ejemplo, no ve nunca el de Claude. */
+export const computeTypeFilters = (transactions: Transaction[], filterType: string): typeof HISTORY_TYPE_FILTERS => [
+  ...HISTORY_TYPE_FILTERS,
+  ...OPTIONAL_TYPE_FILTERS
+    .filter((f) => filterType === f.id || transactions.some(f.matches))
+    .map(({ id, label }) => ({ id, label })),
+];
 
 export type HistoryFilter = {
   transactions: Transaction[];
@@ -75,6 +84,7 @@ export function filterHistoryTransactions({
   }
   if (filterType === 'msi') list = list.filter(t => !!loose(t).installmentPlanId);
   else if (filterType === 'claude') list = list.filter(isFromClaude);
+  else if (filterType === 'pending') list = list.filter(isPending);
   else if (filterType !== 'all') list = list.filter(t => t.type === filterType);
   if (filterCategory !== 'all') {
     list = list.filter(t => {

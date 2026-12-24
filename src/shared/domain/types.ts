@@ -157,6 +157,10 @@ export type TransferTransaction = TransactionBase & ProductDetails & {
   breakdown?: TransactionBreakdown | null;
   /** Solo como pierna principal de un ticket dividido. */
   split?: SplitLink | null;
+  /** Aún no se hace en el banco: no mueve saldos hasta consolidarla, pero ya
+   *  cuenta como gasto y como abono MSI. Ausente en registros viejos = ya se
+   *  hizo. Se lee con `isPending` (`pending.ts`). */
+  pending?: boolean | null;
 };
 
 export type Transaction = ExpenseTransaction | IncomeTransaction | TransferTransaction;

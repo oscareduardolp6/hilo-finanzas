@@ -4,6 +4,7 @@ import type { TransactionType } from '../../../src/shared/domain/types';
 import type { Firestore } from '../firestore/client';
 import { MAX_MONTHS, search, summarize } from '../hilo/analysis';
 import { readDataset } from '../hilo/dataset';
+import { pendingTransfers } from '../hilo/pending';
 import { describeBalances, describeCatalog } from '../hilo/queries';
 import { register } from '../hilo/register';
 import { todayInMexico } from '../hilo/today';
@@ -17,7 +18,10 @@ Para registrar:
 1. Usa ver_catalogo una vez por conversación y elige de ahí los ids. Si no es claro qué cuenta o categoría es, pregunta; no adivines.
 2. Antes de guardar, muestra lo que entendiste de TODOS los movimientos (tipo, monto, cuenta, categoría, fecha) y espera a que lo confirme.
 3. Registra cada movimiento con una llamada. Pasar dinero entre cuentas propias, o pagar la tarjeta, es una transferencia, no un gasto.
-4. Si una herramienta dice que no guardó o que ya estaba, cuéntaselo tal cual. No uses "repeticion" sin que lo confirme.
+4. Si gastó y todavía no hace la transferencia que lo cubre (por ejemplo, pagó con la tarjeta y apartará el dinero después), usa registrar_transferencia con su categoría y "pendiente": true. Cuenta como gasto desde ya, y los saldos cambian cuando la haga. Si no sabes entre qué cuentas será, pregunta.
+5. Si una herramienta dice que no guardó o que ya estaba, cuéntaselo tal cual. No uses "repeticion" sin que lo confirme.
+
+Si pregunta cuánto debe transferir, usa consultar_pendientes. Marcar una transferencia como hecha es solo en la app, en Inicio → "Por transferir": no registres otra por el total, contaría doble.
 
 Para analizar gastos, patrones o cuánto gastó en algo:
 1. Empieza por resumen_gastos. Pide el detalle con buscar_movimientos solo de lo que valga la pena revisar.
@@ -60,7 +64,7 @@ export function createServer({ db, uid, now = Date.now }: HiloContext): McpServe
   return {
     name: 'hilo',
     title: 'Hilo',
-    version: '1.1.0',
+    version: '1.2.0',
     instructions: INSTRUCTIONS,
     tools: [
       {
@@ -78,6 +82,14 @@ export function createServer({ db, uid, now = Date.now }: HiloContext): McpServe
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
         annotations: READ,
         run: () => json(async () => describeBalances(await readDataset(db.get, uid))),
+      },
+      {
+        name: 'consultar_pendientes',
+        title: 'Consultar lo que falta transferir',
+        description: 'Las transferencias registradas como pendientes, sumadas por cuenta de origen y destino, con su detalle. Revisa el mes en curso y los dos anteriores.',
+        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+        annotations: READ,
+        run: (args) => json(() => pendingTransfers({ db, uid, now }, args)),
       },
       {
         name: 'resumen_gastos',
@@ -147,6 +159,7 @@ export function createServer({ db, uid, now = Date.now }: HiloContext): McpServe
           categoria_id: string('Solo si además debe contar como gasto en esa categoría. Si no lo pidió, omítela.'),
           tienda: string('Solo si cuenta como gasto. Opcional.'),
           plan_msi_id: string('Solo si es un pago de una compra a meses sin intereses; cuenta como gasto.'),
+          pendiente: { type: 'boolean', description: 'true si aún no la hace en el banco: no mueve saldos hasta que la marque como hecha en la app.' },
         }, ['cuenta_origen_id', 'cuenta_destino_id']),
       }),
     ],

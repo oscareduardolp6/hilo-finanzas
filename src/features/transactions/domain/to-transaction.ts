@@ -81,5 +81,8 @@ export function toTransaction(
     brand: payload.taggedAsExpense ? trimmedOrNull(payload.brand) : null,
     quantity: payload.taggedAsExpense ? trimmedOrNull(payload.quantity) : null,
     breakdown: (payload.taggedAsExpense && !isMsi) ? draftToBreakdown(payload.breakdown) : null,
+    // Solo si el borrador lo trae: lo que nunca estuvo pendiente conserva su
+    // forma, y apagarlo al editar escribe `false`, que pisa el valor anterior.
+    ...(payload.pending == null ? {} : { pending: payload.pending }),
   };
 }

@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: implementada
 priority: 14
 ---
 
@@ -17,7 +17,18 @@ Un gasto con tarjeta de crédito genera una notificación del banco casi al inst
 - Un flujo de "consolidación" que junte esos pendientes y le diga al usuario cuánto tiene que transferir a cada cuenta, aplicando sus convenciones (p. ej. "los gastos de la categoría X con la tarjeta Y se pagan desde la cuenta Z").
 - Encaja con el modelo ya existente de `transfer` con `taggedAsExpense` — la consolidación probablemente termina creando esos transfers directamente.
 
-## Dudas abiertas
+## Cómo quedó
+
+Un pendiente es una transferencia con la marca `pending`. Cuenta como gasto desde que se registra y mueve los saldos al consolidarla. Se registra a mano o narrándosela a Claude, y se consolida en la app, en Inicio → "Por transferir". Detalle en [el plan](../agents/plans/consolidar-gastos-pendientes.md).
+
+## Dudas resueltas
+
+- **Fuente**: narrarlo a Claude por el MCP, o el formulario. Detectar notificaciones sigue en [gastos-desde-notificaciones.md](gastos-desde-notificaciones.md).
+- **Convenciones** (qué tarjeta se paga desde qué cuenta): en la skill de Claude, no en Hilo. Cada pendiente ya trae origen y destino.
+- **Gasto que no calza con ninguna**: Claude pregunta al registrarlo, no al consolidar.
+- **Recordatorio**: la tarjeta en Inicio. No hay notificaciones.
+
+## Dudas originales
 
 - La fuente más natural de "gastos detectados automáticamente" serían las notificaciones del teléfono (banco, tarjeta), pero **leer notificaciones del sistema operativo no es viable desde una PWA/web app** — esto depende de [app-movil-nativa.md](app-movil-nativa.md), o de que el usuario capture el "pendiente" a mano (menos automático, pero factible con la arquitectura de hoy).
 - ¿Cómo se definen y almacenan las "convenciones" de a qué cuenta transferir cada tipo de gasto? (¿reglas por categoría, por comercio, por cuenta de origen?)

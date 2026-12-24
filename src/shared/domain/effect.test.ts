@@ -22,6 +22,9 @@ const casos: Record<string, Transaction> = {
   'pagado por otra persona': tx('9', { type: 'expense', accountId: '', paidBy: 'Ana', amount: 70 }),
   'pagado por otra persona, con cuenta (dato viejo)': tx('10', { type: 'expense', accountId: 'a', paidBy: 'Ana', amount: 70 }),
   'pierna de ticket dividido': tx('11', { type: 'expense', accountId: 'b', amount: 12.34, split: { groupId: 'g', role: 'extra' } }),
+  'transferencia pendiente': tx('13', { type: 'transfer', fromAccountId: 'a', toAccountId: 'b', amount: 200, taggedAsExpense: true, pending: true }),
+  'transferencia consolidada': tx('14', { type: 'transfer', fromAccountId: 'a', toAccountId: 'b', amount: 20, taggedAsExpense: true, pending: false }),
+  'abono MSI pendiente': tx('15', { type: 'transfer', fromAccountId: 'a', toAccountId: 'b', amount: 75, taggedAsExpense: true, installmentPlanId: 'tv', pending: true }),
   'gasto sin cuenta (dato viejo)': tx('12', { type: 'expense', amount: 8 }),
 };
 
@@ -41,6 +44,12 @@ describe('efecto de un movimiento', () => {
     coincide(Object.values(casos));
     const muchos = Array.from({ length: 3000 }, () => casos['gasto']!);
     expect(sumEffects(muchos).accounts['a']).toBe(-60000);
+  });
+
+  it('pendiente no mueve cuentas pero sí abona al plan', () => {
+    expect(transactionEffect(casos['transferencia pendiente']!)).toEqual({ accounts: {}, plans: {} });
+    expect(transactionEffect(casos['abono MSI pendiente']!)).toEqual({ accounts: {}, plans: { tv: 7500 } });
+    expect(transactionEffect(casos['transferencia consolidada']!).accounts).toEqual({ a: -2000, b: 2000 });
   });
 
   it('editar es quitar lo anterior y poner lo nuevo', () => {
