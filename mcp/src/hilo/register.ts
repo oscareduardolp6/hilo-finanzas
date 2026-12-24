@@ -11,7 +11,6 @@ import { toTransaction } from '../../../src/features/transactions/domain/to-tran
 import type { NewTransaction } from '../../../src/features/transactions/domain/to-transaction';
 import { addEffects, transactionEffect } from '../../../src/shared/domain/effect';
 import { uid as newId } from '../../../src/shared/domain/ids';
-import { formatMoney } from '../../../src/shared/domain/money';
 import type { Transaction, TransactionType } from '../../../src/shared/domain/types';
 import { BALANCES_PATH, monthOf } from '../../../src/shared/infrastructure/cloud/layout';
 import type { Firestore, Write } from '../firestore/client';
@@ -19,6 +18,7 @@ import { decodeFields, mapFields } from '../firestore/values';
 import type { RestFields } from '../firestore/values';
 import { readDataset } from './dataset';
 import type { Dataset } from './dataset';
+import { money } from './money';
 import { todayInMexico } from './today';
 
 /** Lo que manda Claude. Ningún campo es de fiar hasta validarlo. */
@@ -175,7 +175,7 @@ function describe(t: NewTransaction | Transaction, data: Dataset): string {
   const category = data.categories.find((c) => c.id === t.categoryId)?.name;
   const plan = t.type !== 'income' && t.installmentPlanId ? data.plans.find((p) => p.id === t.installmentPlanId)?.description : null;
   return [
-    `${TYPE_LABEL[t.type]} de ${formatMoney(t.amount)}`,
+    `${TYPE_LABEL[t.type]} de ${money(t.amount)}`,
     t.type === 'transfer' ? `${account(t.fromAccountId)} → ${account(t.toAccountId)}` : account(t.accountId),
     category && (t.type === 'transfer' ? `cuenta como gasto en ${category}` : category),
     plan && `abono a MSI "${plan}"`, t.store, t.description, t.date,
@@ -218,7 +218,7 @@ export function register({ db, uid, now }: RegisterDeps, type: TransactionType, 
       },
     ];
     const after = computeBalances([...data.accounts], [], addEffects(data.balances, effect));
-    const balances = accountsOf(fields).map((a) => `${data.accounts.find((x) => x.id === a)!.name}: ${formatMoney(after[a])}`);
+    const balances = accountsOf(fields).map((a) => `${data.accounts.find((x) => x.id === a)!.name}: ${money(after[a])}`);
     return { writes, result: { status: 'saved', message: `Registrado: ${describe(transaction, data)}.\nSaldo ahora: ${balances.join(', ')}.` } };
   });
 }

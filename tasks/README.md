@@ -7,7 +7,7 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | Task | Prioridad | Status |
 | --- | --- | --- |
 | [Guardar los movimientos por mes en Firestore](movimientos-por-mes-firestore.md) | 1 | Implementada |
-| [MCP para registrar movimientos narrándolos a Claude](mcp-registrar-movimientos.md) | 1 | En progreso |
+| [MCP para registrar movimientos narrándolos a Claude](mcp-registrar-movimientos.md) | 1 | Implementada |
 | [Analizar mis gastos con Claude desde el MCP](mcp-analisis-gastos.md) | 1 | Pendiente |
 | [Respaldo por correo cada 3 días](respaldo-por-correo.md) | 1 | Implementada |
 | [Cuentas completas: agrupar los renglones de un ticket](cuentas-completas-tickets.md) | 1 | Implementada |

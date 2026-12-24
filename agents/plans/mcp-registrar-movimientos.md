@@ -165,4 +165,10 @@ Commits, push y despliegues, solo con visto bueno de Oscar.
 | Mensajes del protocolo | 12 a 20 ms | 1 a 5 ms |
 | Leer el mes más pesado | 19 a 25 ms | 9, 10 y 22 ms |
 
-Después de esa medición se pidió el JSON compacto a Firestore y se dejó de convertir el mes completo. **Falta medirlo en producción**, igual que la primera escritura real.
+Después de esa medición se pidió el JSON compacto a Firestore y se dejó de convertir el mes completo.
+
+## Primera escritura real (23 de diciembre de 2026)
+
+Desde el celular: Claude mostró lo que entendió, registró el gasto, y al pedirle que lo repitiera avisó y no lo guardó. Oscar lo revisó en Hilo.
+
+Registrar gastó 11 y 12 ms de CPU, aún sobre los 10. La causa era `Intl` (fecha de México y formato de dinero): cargarlo en frío costaba más de la mitad. Se reemplazó por código propio, con pruebas que lo comparan contra el oficial y contra `formatMoney`. En la PC, un registro en frío bajó de ~25 a ~9.5 ms.

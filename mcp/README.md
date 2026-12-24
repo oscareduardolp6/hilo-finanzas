@@ -40,4 +40,8 @@ El emulador es más permisivo que producción: acepta `beginTransaction` con ses
 
 ## CPU
 
-El plan gratuito da 10 ms por petición. Se ve en Cloudflare → Workers → hilo-mcp → Metrics. Por eso no se usan el SDK de MCP ni `zod`, y los movimientos del mes se leen sin convertirlos.
+El plan gratuito da 10 ms por petición. Se ve en Cloudflare → Workers → hilo-mcp → Metrics. Un Worker con tan poco uso casi siempre arranca en frío, así que cuenta lo que cuesta la *primera* vez. Por eso:
+
+- No se usan el SDK de MCP ni `zod`.
+- **Nada de `Intl` ni `toLocaleString`**, tampoco a través del dominio (`formatMoney`): solo cargarlo se llevaba la mitad de la petición.
+- Los movimientos del mes se leen sin convertirlos.
