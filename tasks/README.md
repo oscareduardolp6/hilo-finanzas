@@ -8,7 +8,7 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | --- | --- | --- |
 | [Guardar los movimientos por mes en Firestore](movimientos-por-mes-firestore.md) | 1 | Implementada |
 | [MCP para registrar movimientos narrándolos a Claude](mcp-registrar-movimientos.md) | 1 | Implementada |
-| [Analizar mis gastos con Claude desde el MCP](mcp-analisis-gastos.md) | 1 | Pendiente |
+| [Analizar mis gastos con Claude desde el MCP](mcp-analisis-gastos.md) | 1 | Implementada |
 | [Respaldo por correo cada 3 días](respaldo-por-correo.md) | 1 | Implementada |
 | [Cuentas completas: agrupar los renglones de un ticket](cuentas-completas-tickets.md) | 1 | Implementada |
 | [Escaneo de tickets que genera un movimiento desglosado (y tickets de varias fotos)](ocr-ticket-desglosado.md) | 2 | Implementada |

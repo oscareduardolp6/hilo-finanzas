@@ -100,6 +100,23 @@ describe('consultar', () => {
     expect(saldos.saldo_total).toBe(4749.45);
     expect(saldos.cuentas.map((c: { saldo: number }) => c.saldo)).toEqual([4249.45, 500]);
   });
+
+  it('analiza lo que la app guardó, y lo recién registrado, sin escribir nada', async () => {
+    await call('registrar_gasto', { ...gasto, fecha: '2026-11-04' });
+    const despues = await guardados();
+    const resumen = JSON.parse((await call('resumen_gastos')).text);
+    expect(resumen).toMatchObject({
+      periodo: { desde: '2025-12', hasta: '2026-12' }, total: { gasto: 350.45, ingreso: 0 },
+      gasto_por_categoria: [{ id: 'comida', nombre: 'Comida', total: 350.45, por_mes: { '2026-11': 99.9, '2026-12': 250.55 } }],
+      gasto_por_tienda: [{ total: 350.45, compras: 2 }],
+    });
+    expect(resumen.meses_sin_movimientos).toHaveLength(11);
+
+    const detalle = JSON.parse((await call('buscar_movimientos', { desde: '2026-11-01', hasta: '2026-12-31', categoria_id: 'comida', limite: 1 })).text);
+    expect(detalle).toMatchObject({ encontrados: 2, fuera_por_el_limite: 1, total_gasto: 350.45, movimientos: [{ monto: 250.55, cuenta: 'Nu' }] });
+    expect(await guardados()).toEqual(despues);
+    await expectIntact();
+  });
 });
 
 describe('registrar', () => {
@@ -255,6 +272,8 @@ describe('sin permiso', () => {
   it('la sesión de otra persona no lee ni escribe', async () => {
     const intruso = claude(uid, newUid());
     await expect(intruso('ver_catalogo')).rejects.toThrow(/PERMISSION_DENIED/);
+    await expect(intruso('resumen_gastos')).rejects.toThrow(/PERMISSION_DENIED/);
+    await expect(intruso('buscar_movimientos', { desde: '2026-12-01', hasta: '2026-12-31' })).rejects.toThrow(/PERMISSION_DENIED/);
     await expect(intruso('registrar_gasto', gasto)).rejects.toThrow(/PERMISSION_DENIED/);
     await expectIntact();
   });
@@ -262,5 +281,6 @@ describe('sin permiso', () => {
   it('una cuenta sin datos no se confunde con una vacía', async () => {
     const nadie = newUid();
     await expect(claude(nadie)('registrar_gasto', gasto)).rejects.toThrow(/No hay datos/);
+    await expect(claude(nadie)('resumen_gastos')).rejects.toThrow(/No hay datos/);
   });
 });

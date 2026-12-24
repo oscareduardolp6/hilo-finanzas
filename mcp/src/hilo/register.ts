@@ -18,34 +18,19 @@ import { decodeFields, mapFields } from '../firestore/values';
 import type { RestFields } from '../firestore/values';
 import { readDataset } from './dataset';
 import type { Dataset } from './dataset';
+import { SEE_CATALOG, isRealDate, reject, rejectUnknown, required, text } from './input';
+import type { ToolArgs } from './input';
 import { money } from './money';
 import { todayInMexico } from './today';
-
-/** Lo que manda Claude. Ningún campo es de fiar hasta validarlo. */
-export type RegisterArgs = Readonly<Record<string, unknown>>;
 
 export type RegisterResult = {
   readonly status: 'saved' | 'already-saved' | 'possible-duplicate';
   readonly message: string;
 };
 
-/** Un dato que no se puede aceptar. El mensaje le dice a Claude qué corregir. */
-export class InvalidInput extends Error {}
-
-const reject = (message: string): never => { throw new InvalidInput(message); };
-
 /* --- Validar -------------------------------------------------------------- */
 
-const MAX_TEXT = 200;
 const OLDEST = '2000-01-01';
-
-function text(args: RegisterArgs, field: string): string | null {
-  const value = args[field];
-  if (value === undefined || value === null) return null;
-  if (typeof value !== 'string') return reject(`"${field}" debe ser texto.`);
-  if (value.length > MAX_TEXT) return reject(`"${field}" no puede pasar de ${MAX_TEXT} caracteres.`);
-  return value.trim() || null;
-}
 
 const COMMON_FIELDS = ['monto', 'descripcion', 'fecha', 'repeticion', 'categoria_id'];
 const FIELDS: Record<TransactionType, readonly string[]> = {
@@ -53,14 +38,6 @@ const FIELDS: Record<TransactionType, readonly string[]> = {
   income: [...COMMON_FIELDS, 'cuenta_id'],
   transfer: [...COMMON_FIELDS, 'cuenta_origen_id', 'cuenta_destino_id', 'tienda', 'plan_msi_id'],
 };
-
-/** Ignorar un campo mal escrito guardaría algo distinto de lo que se confirmó. */
-function rejectUnknown(type: TransactionType, args: RegisterArgs): void {
-  const unknown = Object.keys(args).filter((k) => !FIELDS[type].includes(k));
-  if (unknown.length > 0) reject(`Campo desconocido: ${unknown.join(', ')}. Se aceptan: ${FIELDS[type].join(', ')}.`);
-}
-
-const required = (args: RegisterArgs, field: string): string => text(args, field) ?? reject(`Falta "${field}".`);
 
 export function parseAmount(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return reject('"monto" debe ser un número mayor que cero, en pesos.');
@@ -72,11 +49,7 @@ export function parseAmount(value: unknown): number {
 
 export function parseDate(value: string | null, today: string): string {
   if (value === null) return today;
-  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null;
-  // `2026-02-30` se convierte en marzo: al regresar ya no es la misma.
-  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
-    return reject('"fecha" debe ser una fecha real, como 2026-12-23.');
-  }
+  if (!isRealDate(value)) return reject('"fecha" debe ser una fecha real, como 2026-12-23.');
   if (value > today) return reject(`"fecha" no puede ser futura: hoy es ${today}.`);
   if (value < OLDEST) return reject('"fecha" es demasiado antigua.');
   return value;
@@ -90,9 +63,7 @@ function parseRepetition(value: unknown): number {
 
 /* --- Armar el movimiento --------------------------------------------------- */
 
-const SEE_CATALOG = 'Consulta ver_catalogo y usa un id de ahí.';
-
-function buildTransaction(type: TransactionType, args: RegisterArgs, data: Dataset, date: string): NewTransaction {
+function buildTransaction(type: TransactionType, args: ToolArgs, data: Dataset, date: string): NewTransaction {
   const account = (field: string): string => {
     const id = required(args, field);
     if (!data.accounts.some((a) => a.id === id)) reject(`La cuenta de "${field}" no existe. ${SEE_CATALOG}`);
@@ -186,11 +157,11 @@ function describe(t: NewTransaction | Transaction, data: Dataset): string {
 
 export type RegisterDeps = { readonly db: Firestore; readonly uid: string; readonly now: () => number };
 
-export function register({ db, uid, now }: RegisterDeps, type: TransactionType, args: RegisterArgs): Promise<RegisterResult> {
+export function register({ db, uid, now }: RegisterDeps, type: TransactionType, args: ToolArgs): Promise<RegisterResult> {
   const at = now();
   const id = newId('txn');
   return db.runTransaction<RegisterResult>(async (tx) => {
-    rejectUnknown(type, args);
+    rejectUnknown(args, FIELDS[type]);
     const date = parseDate(text(args, 'fecha'), todayInMexico(at));
     const repetition = parseRepetition(args['repeticion']);
     const monthPath = `months/${monthOf(date)}`;

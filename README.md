@@ -79,9 +79,9 @@ $env:HILO_RESPALDO = "C:/ruta/hilo-respaldo.json"; npx vitest run -c vitest.emul
 Esas dos carpetas son la **red de regresión del refactor y no se tocan**. Los tests nuevos van junto
 a la feature que prueban, en `src/**/*.test.{ts,tsx}`.
 
-## Registrar movimientos desde Claude (MCP)
+## Registrar movimientos y analizar gastos desde Claude (MCP)
 
-[mcp/](mcp/) es un Worker de Cloudflare, opcional, para narrarle movimientos a Claude y que los registre en Hilo. La app no lo necesita. Cómo desplegarlo: [mcp/README.md](mcp/README.md).
+[mcp/](mcp/) es un Worker de Cloudflare, opcional, para narrarle movimientos a Claude y que los registre en Hilo, o preguntarle en qué se va el dinero. La app no lo necesita. Cómo desplegarlo: [mcp/README.md](mcp/README.md).
 
 ## Deploy
 

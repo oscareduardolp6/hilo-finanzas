@@ -1,6 +1,6 @@
 # MCP de Hilo
 
-Servidor MCP remoto (Cloudflare Workers) para narrarle movimientos a Claude, también desde el celular, y que los registre en Hilo. Solo agrega y consulta: no edita ni borra. El porqué de cada decisión está en [agents/plans/mcp-registrar-movimientos.md](../agents/plans/mcp-registrar-movimientos.md).
+Servidor MCP remoto (Cloudflare Workers) para narrarle movimientos a Claude, también desde el celular, y que los registre en Hilo, y para preguntarle por los gastos. Solo agrega y consulta: no edita ni borra. El porqué de cada decisión está en los planes de [registro](../agents/plans/mcp-registrar-movimientos.md) y de [análisis](../agents/plans/mcp-analisis-gastos.md).
 
 **La app no depende de esto.** Si el Worker se cae, solo se pierde la narración.
 
@@ -11,10 +11,10 @@ Servidor MCP remoto (Cloudflare Workers) para narrarle movimientos a Claude, tam
 | `src/auth/` | Permiso, Google y sesión de Firebase | Sí |
 | `src/firestore/` | Cliente REST con transacciones | Sí |
 | `src/mcp/protocol.ts` | El protocolo MCP, sin SDK | Sí |
-| `src/hilo/` | Catálogo, saldos y registro | No |
-| `src/mcp/server.ts` | Las cinco herramientas | No |
+| `src/hilo/` | Catálogo, saldos, registro y análisis | No |
+| `src/mcp/server.ts` | Las siete herramientas | No |
 
-El dominio (`toTransaction`, `transactionEffect`, `layout.ts`…) se importa de `../src`. **Si cambia allá, hay que volver a desplegar aquí**, o el Worker seguirá con las reglas viejas.
+El dominio (`toTransaction`, `transactionEffect`, `layout.ts`, los totales de Inicio…) se importa de `../src`. **Si cambia allá, hay que volver a desplegar aquí**, o el Worker seguirá con las reglas viejas.
 
 ## Desplegar
 
@@ -45,4 +45,4 @@ El plan gratuito da 10 ms por petición. Se ve en Cloudflare → Workers → hil
 - No se usan el SDK de MCP ni `zod`.
 - Los movimientos del mes se leen sin convertirlos.
 
-Una petición con datos gasta de 9 a 12 ms: en el límite. Cloudflare tolera excesos esporádicos y solo corta si son constantes. Si cortara un registro, repetirlo es seguro: no cuenta doble. **Mide siempre en Cloudflare**: los tiempos en Node no se parecen.
+Una petición con datos gasta de 9 a 12 ms: en el límite. Cloudflare tolera excesos esporádicos y solo corta si son constantes. Si cortara un registro, repetirlo es seguro: no cuenta doble. Analizar los gastos, hasta un año, llega a unos 77 ms; pasa porque es esporádico. Si se cortara, Claude tiene la instrucción de pedirlo por tramos. **Mide siempre en Cloudflare**: los tiempos en Node no se parecen.

@@ -5,7 +5,7 @@
    a 25 ms de CPU por petición, y el plan gratuito de Cloudflare da 10. */
 
 import { FirestoreError } from '../firestore/client';
-import { InvalidInput } from '../hilo/register';
+import { InvalidInput } from '../hilo/input';
 
 export type ToolResult = { readonly text: string; readonly isError?: boolean };
 

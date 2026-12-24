@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidInput } from '../hilo/register';
+import { InvalidInput } from '../hilo/input';
 import { handleMcp } from './protocol';
 import type { McpServer } from './protocol';
 

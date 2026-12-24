@@ -7,7 +7,7 @@ priority: 10
 
 Un módulo nuevo que lea los movimientos de los **últimos 6 meses** y me cuente, con ayuda de IA, lo interesante de mis finanzas: en qué he gastado más, qué cosas he comprado y qué debería revisar.
 
-**Relacionada:** [mcp-analisis-gastos.md](mcp-analisis-gastos.md) busca hallazgos parecidos conversando con Claude, fuera de la app. Los cálculos deben compartirse.
+**Relacionada:** [mcp-analisis-gastos.md](mcp-analisis-gastos.md) busca hallazgos parecidos conversando con Claude, fuera de la app. Sus cálculos ya están en `src/features/insights/domain/spending-summary.ts` y sirven para este módulo.
 
 ## Problema que resuelve
 

@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: implementada
 priority: 1
 ---
 
@@ -53,8 +53,10 @@ Un mes es un documento, así que analizar un año son unas 13 lecturas. **No hac
 - Recomendaciones de inversión.
 - Reportes programados.
 
-## Dudas abiertas
+## Dudas resueltas
 
-- ¿Qué límite de resultados conviene en `buscar_movimientos`?
-- ¿Se omiten los nombres de otras personas (`paidBy`) y de las cuentas?
-- ¿Se agrupan variantes de una misma tienda ("Oxxo", "OXXO Centro") en el Worker?
+- `buscar_movimientos` muestra 50 por defecto y 200 como máximo.
+- Los nombres de las cuentas se ven; de quien pagó, solo "pagó otra persona".
+- Las tiendas se juntan si solo cambian mayúsculas, acentos o espacios. "Oxxo" y "OXXO Centro" quedan separadas.
+
+Plan: [agents/plans/mcp-analisis-gastos.md](../agents/plans/mcp-analisis-gastos.md).
