@@ -20,7 +20,8 @@ export function MsiContainer({ desktop }: MsiContainerProps) {
 
   // `useMemo` y no un selector: `computePlanProgress` devuelve un objeto nuevo
   // y zustand v5 compara por identidad.
-  const progress = useMemo(() => computePlanProgress(plans, transactions), [plans, transactions]);
+  const missing = useHiloStore((s) => s.missing);
+  const progress = useMemo(() => computePlanProgress(plans, transactions, missing), [plans, transactions, missing]);
 
   const View = desktop ? MsiViewDesktop : MsiView;
 

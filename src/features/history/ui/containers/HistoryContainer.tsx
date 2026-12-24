@@ -10,10 +10,12 @@
    `dashboard` (`showCategoryInHistory`), porque el disparo es de allá. */
 
 import { useMemo } from 'react';
+import { selectMonthReady } from '../../../../app/store/data-slice';
 import { useHiloStore } from '../../../../app/store-context';
-import { addMonths } from '../../../../shared/domain/dates';
+import { addMonths, monthKey } from '../../../../shared/domain/dates';
 import { groupByDate } from '../../../../shared/domain/grouping';
 import { normalizeForSearch } from '../../../../shared/domain/search';
+import { HistoryPending } from '../../../../shared/ui/history-pending';
 import { computeKnownStores } from '../../../transactions/domain/queries';
 import { computeHistorySuggestions, filterHistoryTransactions } from '../../domain/filters';
 import { HistoryView } from '../components/HistoryView';
@@ -58,6 +60,13 @@ export function HistoryContainer({ desktop }: HistoryContainerProps) {
     [transactions, installmentPlans, showAllTime, searching, q, monthCursor, filterType, filterCategory, filterStore, filterAccount],
   );
 
+  // La búsqueda y "Todo el historial" necesitan todos los meses; si no, basta con
+  // que esté el que se mira.
+  const historyReady = useHiloStore((s) => s.historyReady);
+  const monthReady = useHiloStore((s) => selectMonthReady(s, monthKey(s.monthCursor)));
+  const historyFailed = useHiloStore((s) => s.historyFailed);
+  const ready = searching || showAllTime ? historyReady : monthReady;
+
   const groups = useMemo(() => groupByDate(filtered), [filtered]);
 
   const expenseCategories = useMemo(() => categories.filter(c => c.type === 'expense'), [categories]);
@@ -76,6 +85,7 @@ export function HistoryContainer({ desktop }: HistoryContainerProps) {
   return (
     <View
       groups={groups}
+      pending={ready ? undefined : <HistoryPending failed={historyFailed} />}
       accounts={accounts}
       categories={categories}
       expenseCategories={expenseCategories}

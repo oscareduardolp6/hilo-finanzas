@@ -23,6 +23,7 @@ import {
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import type { AuthGateway, AuthUser } from '../domain/ports';
+import { clearLocalCopies } from './cloud/local-copy';
 import { auth, googleProvider } from './firebase';
 
 const toAuthUser = (user: User): AuthUser => ({
@@ -53,7 +54,11 @@ export const browserAuthGateway: AuthGateway = {
       await signInWithPopup(auth(), googleProvider);
     }
   },
-  signOut: () => firebaseSignOut(auth()),
+  signOut: async () => {
+    await firebaseSignOut(auth());
+    // Este navegador puede ser ajeno: no se le dejan los datos copiados.
+    await clearLocalCopies();
+  },
   onAuthStateChanged: (cb, onError) => {
     ensureRedirectChecked(onError);
     return onAuthStateChanged(auth(), (user) => cb(user ? toAuthUser(user) : null));

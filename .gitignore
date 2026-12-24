@@ -2,3 +2,6 @@ node_modules
 dist
 .DS_Store
 *.local
+# Bitácoras del emulador de Firebase
+firebase-debug.log
+firestore-debug.log

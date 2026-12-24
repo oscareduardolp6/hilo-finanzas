@@ -4,7 +4,8 @@
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { parseExportText } from '../../src/shared/domain/export-payload';
-import { buildBackupPayload, decodeStateDocument, emailBody, emailSubject, encodeBackup, summarize } from './lib.mjs';
+import { assembleState, buildDocs, normalizeForCloud, recordsField } from '../../src/shared/infrastructure/cloud/layout';
+import { assembleDataset, buildBackupPayload, decodeStateDocument, emailBody, emailSubject, encodeBackup, summarize } from './lib.mjs';
 
 const NOW = new Date('2026-11-10T09:00:00Z'); // 03:00 en Ciudad de México
 
@@ -22,7 +23,7 @@ const state = {
 };
 
 describe('decodeStateDocument', () => {
-  it('lee el documento comprimido que escribe firestoreStateRepository', () => {
+  it('lee el documento comprimido de antes de guardar por mes', () => {
     const raw = { blob: gzipSync(JSON.stringify(state)) };
     expect(decodeStateDocument(raw)).toEqual(state);
   });
@@ -34,6 +35,28 @@ describe('decodeStateDocument', () => {
   it('falla si no hay documento o no tiene la forma esperada', () => {
     expect(() => decodeStateDocument(null)).toThrow('no existe');
     expect(() => decodeStateDocument({ foo: 1 })).toThrow('forma esperada');
+  });
+});
+
+describe('assembleDataset', () => {
+  /** Los documentos tal como los escribe la app. */
+  const docsOf = (s) => [...buildDocs(normalizeForCloud(s)).values()].map(({ path, records, order }) => ({
+    path, data: { [recordsField(path)]: records, order },
+  }));
+
+  it('arma lo mismo que la app desde los documentos por mes', () => {
+    const completo = {
+      ...state,
+      transactions: [...state.transactions, tx('sin', '')],
+      tombstones: [{ id: 'x', deletedAt: 1_700_000_000_000 }, { id: 'y', deletedAt: 1_760_000_000_000 }],
+      benefitPrograms: [{ id: 'b', name: 'Cashback', icon: 'x', color: '#000' }],
+    };
+    expect(assembleDataset(docsOf(completo))).toEqual(assembleState(buildDocs(normalizeForCloud(completo))));
+    expect(assembleDataset(docsOf(completo)).transactions).toHaveLength(5);
+  });
+
+  it('falla si el juego de datos está incompleto, en vez de mandar un respaldo a medias', () => {
+    expect(() => assembleDataset(docsOf(state).filter((d) => d.path !== 'catalog/accounts'))).toThrow('incompleto');
   });
 });
 

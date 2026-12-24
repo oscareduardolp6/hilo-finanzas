@@ -45,11 +45,13 @@ export function AddTransactionContainer({ desktop }: AddTransactionContainerProp
   const addPayment = useHiloStore((s) => s.addPayment);
   const autoAllocatePayment = useHiloStore((s) => s.autoAllocatePayment);
 
+  const missing = useHiloStore((s) => s.missing);
+
   // `useMemo` y no selectores: ambos derivan colecciones nuevas y zustand v5
   // compara por identidad. Son los mismos memos que tenía `App`.
   const planProgress = useMemo(
-    () => computePlanProgress(installmentPlans, transactions),
-    [installmentPlans, transactions],
+    () => computePlanProgress(installmentPlans, transactions, missing),
+    [installmentPlans, transactions, missing],
   );
   const knownStores = useMemo(
     () => computeKnownStores(transactions, installmentPlans),

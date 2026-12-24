@@ -1,11 +1,52 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Un documento por usuario (`users/{uid}`) con el blob completo de las 6
-    // colecciones. Bloqueado a que el uid de la sesión coincida con el uid
-    // del documento: nadie más puede leer ni escribir, aunque conozca el
-    // `apiKey` del proyecto (no es secreto, ver README.md).
+    // El proyecto de Firebase se comparte entre tres apps. Estas reglas son la
+    // UNIÓN de las tres y deben ser iguales en los repos que las publican:
+    // publicar unas parciales deja a las otras apps sin acceso.
+
+    // --- Hilo: todo cuelga de `users/{uid}` (meta, datasets) y solo lo toca su
+    // sesión, aunque alguien más conozca el `apiKey` (no es secreto).
+    // Estructura: agents/plans/movimientos-por-mes-firestore.md en su repo. ---
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // La hora la pone el servidor: con ella la app sabe qué bajar al abrir, así
+    // que un reloj mal puesto escondería cambios.
+    function stamped() {
+      return request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid} {
+      // El blob de antes de guardar por mes. Al existir la marca de migrado
+      // queda congelado: una pestaña con la versión vieja recibe un error al
+      // guardar, en vez de escribir donde ya nadie lee. Nunca se borra.
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && !exists(/databases/$(database)/documents/users/$(uid)/meta/current);
+
+      // Qué juego de datos está vigente. Ningún documento se borra desde la app.
+      match /meta/current {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && stamped()
+          && request.resource.data.dataset is string;
+      }
+
+      match /datasets/{dataset}/{kind}/{document} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && stamped()
+          && kind in ['months', 'catalog', 'readModels'];
+      }
+    }
+
+    // --- Tareas: todo cuelga de `todo/{uid}` (tasks, projects, meta). ---
+    match /todo/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // --- Hábitos: todo cuelga de `habits/{uid}` (habits, entries, meta). ---
+    match /habits/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }

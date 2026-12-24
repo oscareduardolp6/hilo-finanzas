@@ -6,6 +6,8 @@
 
 import { useMemo } from 'react';
 import { useHiloStore } from '../../../../app/store-context';
+import { HistoryPending } from '../../../../shared/ui/history-pending';
+import { SheetOverlay } from '../../../../shared/ui/sheet-overlay';
 import { computeKnownStores } from '../../../transactions/domain/queries';
 import { planPayments } from '../../domain/grouping';
 import { computePlanProgress, isClosedShort } from '../../domain/progress';
@@ -30,7 +32,11 @@ export function MsiPlanFormContainer({ desktop }: MsiPlanFormContainerProps) {
   const closePlanForm = useHiloStore((s) => s.closePlanForm);
   const createCategory = useHiloStore((s) => s.createCategory);
 
-  const progress = useMemo(() => computePlanProgress(plans, transactions), [plans, transactions]);
+  const missing = useHiloStore((s) => s.missing);
+  const historyReady = useHiloStore((s) => s.historyReady);
+  const historyFailed = useHiloStore((s) => s.historyFailed);
+
+  const progress = useMemo(() => computePlanProgress(plans, transactions, missing), [plans, transactions, missing]);
   const knownStores = useMemo(() => computeKnownStores(transactions, plans), [transactions, plans]);
   const payments = useMemo(
     () => (plan ? planPayments(plan.id, transactions) : []),
@@ -38,6 +44,15 @@ export function MsiPlanFormContainer({ desktop }: MsiPlanFormContainerProps) {
   );
 
   if (!open) return null;
+
+  // Un plan existente enseña todos sus abonos, que pueden ser de hace años.
+  if (plan && !historyReady) {
+    return (
+      <SheetOverlay onClose={closePlanForm} desktop={desktop}>
+        <HistoryPending failed={historyFailed} />
+      </SheetOverlay>
+    );
+  }
 
   const planProgress = plan ? (progress[plan.id] ?? null) : null;
 

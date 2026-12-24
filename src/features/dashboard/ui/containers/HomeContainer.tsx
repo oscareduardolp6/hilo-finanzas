@@ -10,8 +10,10 @@
    importa su `domain/` y sus acciones del store, nunca su `ui/`. */
 
 import { useMemo } from 'react';
+import { selectMonthReady } from '../../../../app/store/data-slice';
 import { useHiloStore } from '../../../../app/store-context';
 import { addMonths, monthKey } from '../../../../shared/domain/dates';
+import { HistoryPending } from '../../../../shared/ui/history-pending';
 import { computeBalances, computeTotalBalance } from '../../../accounts/domain/balance';
 import { activePlans as selectActivePlans } from '../../../installments/domain/grouping';
 import { computePlanProgress } from '../../../installments/domain/progress';
@@ -38,7 +40,11 @@ export function HomeContainer({ desktop }: HomeContainerProps) {
   const openPlanForm = useHiloStore((s) => s.openPlanForm);
   const openEditSheet = useHiloStore((s) => s.openEditSheet);
 
-  const balances = useMemo(() => computeBalances(accounts, transactions), [accounts, transactions]);
+  const missing = useHiloStore((s) => s.missing);
+  const monthReady = useHiloStore((s) => selectMonthReady(s, monthKey(s.monthCursor)));
+  const historyFailed = useHiloStore((s) => s.historyFailed);
+
+  const balances = useMemo(() => computeBalances(accounts, transactions, missing), [accounts, transactions, missing]);
   const totalBalance = useMemo(() => computeTotalBalance(balances), [balances]);
 
   const periodKey = monthKey(monthCursor);
@@ -56,8 +62,8 @@ export function HomeContainer({ desktop }: HomeContainerProps) {
   const recentTxns = useMemo(() => computeRecentTxns(periodTransactions, 5), [periodTransactions]);
 
   const planProgress = useMemo(
-    () => computePlanProgress(installmentPlans, transactions),
-    [installmentPlans, transactions],
+    () => computePlanProgress(installmentPlans, transactions, missing),
+    [installmentPlans, transactions, missing],
   );
   const activePlans = useMemo(
     () => selectActivePlans(installmentPlans, planProgress),
@@ -88,6 +94,7 @@ export function HomeContainer({ desktop }: HomeContainerProps) {
       onOpenMsiPlan={openPlanForm}
       onOpenTxn={openEditSheet}
       hideBalances={hideBalances}
+      pending={monthReady ? undefined : <HistoryPending failed={historyFailed} />}
     />
   );
 }

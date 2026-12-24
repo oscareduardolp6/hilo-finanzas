@@ -23,19 +23,31 @@
    misma razón que ya aplica a la hidratación: corre antes de que el store
    termine de armarse. */
 
+import type { Either } from 'fp-ts/Either';
 import * as E from 'fp-ts/Either';
-import * as RT from 'fp-ts/ReaderTask';
+import type * as RT from 'fp-ts/ReaderTask';
+import type { HiloError } from '../../shared/domain/errors';
 import type { Deps } from '../dependencies';
+import { readStoredState } from './hydrate';
+import type { StoredState } from './hydrate';
 
-export const migrateToFirestore: RT.ReaderTask<Deps, void> = (deps) => async () => {
-  const remote = await deps.stateRepository.load();
+export type MigrationResult = {
+  /** Lo que se leyó, para que la hidratación no lo vuelva a pedir. */
+  readonly remote: Either<HiloError, StoredState | null>;
+  /** `true` si se subió el snapshot local: lo leído ya no vale, hay que releer. */
+  readonly seeded: boolean;
+};
+
+export const migrateToFirestore: RT.ReaderTask<Deps, MigrationResult> = (deps) => async () => {
+  const remote = await readStoredState(deps)();
   // Lectura fallida: no sabemos si Firestore tiene datos, así que no se toca.
-  if (E.isLeft(remote)) return;
+  if (E.isLeft(remote)) return { remote, seeded: false };
   // Firestore ya tiene datos: gana la nube, no se toca.
-  if (remote.right !== null) return;
+  if (remote.right !== null) return { remote, seeded: false };
 
   const local = await deps.legacyLocalStateRepository.load();
-  if (E.isLeft(local) || local.right === null) return; // nada local que subir.
+  if (E.isLeft(local) || local.right === null) return { remote, seeded: false }; // nada local que subir.
 
   await deps.stateRepository.save(local.right)();
+  return { remote, seeded: true };
 };

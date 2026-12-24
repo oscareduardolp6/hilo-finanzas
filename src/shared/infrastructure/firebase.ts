@@ -16,10 +16,14 @@
 
 import { initializeApp } from 'firebase/app';
 import type { FirebaseApp } from 'firebase/app';
-import { GoogleAuthProvider, getAuth } from 'firebase/auth';
+import { GoogleAuthProvider, connectAuthEmulator, getAuth } from 'firebase/auth';
 import type { Auth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import type { Firestore } from 'firebase/firestore';
+
+/** En desarrollo, `VITE_FIREBASE_EMULATOR=1` usa el emulador local en vez del
+ *  proyecto real (ver README.md). En el build de producción no existe. */
+const useEmulator = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR === '1';
 
 let firebaseApp: FirebaseApp | null = null;
 function app(): FirebaseApp {
@@ -38,13 +42,19 @@ function app(): FirebaseApp {
 
 let authInstance: Auth | null = null;
 export function auth(): Auth {
-  if (!authInstance) authInstance = getAuth(app());
+  if (!authInstance) {
+    authInstance = getAuth(app());
+    if (useEmulator) connectAuthEmulator(authInstance, 'http://127.0.0.1:9099', { disableWarnings: true });
+  }
   return authInstance;
 }
 
 let dbInstance: Firestore | null = null;
 export function db(): Firestore {
-  if (!dbInstance) dbInstance = getFirestore(app());
+  if (!dbInstance) {
+    dbInstance = getFirestore(app());
+    if (useEmulator) connectFirestoreEmulator(dbInstance, '127.0.0.1', 8080);
+  }
   return dbInstance;
 }
 

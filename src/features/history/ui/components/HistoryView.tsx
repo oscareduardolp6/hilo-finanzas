@@ -5,6 +5,7 @@
    escritorio repetía las cuatro cosas, literales. Ahora entra todo hecho desde
    `HistoryContainer`; aquí solo queda el layout. */
 
+import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { COLORS } from '../../../../shared/design/tokens';
 import { monthLabel } from '../../../../shared/domain/dates';
@@ -14,6 +15,8 @@ import { TransactionRow } from '../../../../shared/ui/transaction-row';
 import { HISTORY_TYPE_FILTERS } from '../../domain/filters';
 
 export type HistoryViewProps = {
+  /** Lo que va en lugar de la lista mientras falte historial por cargar. */
+  pending?: ReactNode;
   /** Ya filtrados y agrupados por día, del más nuevo al más viejo. */
   groups: Array<[string, Transaction[]]>;
   accounts: Account[];
@@ -49,7 +52,7 @@ export function HistoryView({
   groups, accounts, categories, expenseCategories, installmentPlans, knownStores, suggestions,
   monthCursor, onPrevMonth, onNextMonth, showAllTime, onToggleAllTime,
   searching, searchQuery, onSearchChange, filterType, onFilterType,
-  filterCategory, onFilterCategory, filterStore, onFilterStore, filterAccount, onFilterAccount, onOpenTxn, hideBalances,
+  filterCategory, onFilterCategory, filterStore, onFilterStore, filterAccount, onFilterAccount, onOpenTxn, hideBalances, pending,
 }: HistoryViewProps) {
   return (
     <div className="pt-2">
@@ -115,14 +118,14 @@ export function HistoryView({
       </div>
 
       <div className="mt-4">
-        {groups.length === 0 ? (
+        {pending ?? (groups.length === 0 ? (
           <EmptyState text={searching ? 'No hay movimientos que coincidan.' : 'No hay movimientos con estos filtros.'} />
         ) : groups.map(([label, list]) => (
           <div key={label} className="mt-4 first:mt-0">
             <p className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: COLORS.textFaint }}>{label}</p>
             {list.map(t => <TransactionRow key={t.id} txn={t} accounts={accounts} categories={categories} plans={installmentPlans} query={searching ? searchQuery.trim() : undefined} onClick={() => onOpenTxn(t)} hideBalances={hideBalances} />)}
           </div>
-        ))}
+        )))}
       </div>
     </div>
   );

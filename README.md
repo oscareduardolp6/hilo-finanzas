@@ -20,7 +20,7 @@ La app pide iniciar sesión con Google antes de mostrar cualquier dato — sin e
 
 1. Crea un proyecto en [console.firebase.google.com](https://console.firebase.google.com) (plan Spark, gratis).
 2. **Authentication** → *Sign-in method* → habilita **Google**.
-3. **Firestore Database** → créala en **modo producción** → pestaña *Reglas* → pega el contenido de [firestore.rules](firestore.rules) (deja tus datos bloqueados a tu propia cuenta).
+3. **Firestore Database** → créala en **modo producción** → pestaña *Reglas* → pega el contenido de [firestore.rules](firestore.rules) (deja tus datos bloqueados a tu propia cuenta). Si el proyecto lo comparten varias apps, como el de este repo, las reglas tienen que incluir las de todas. Las exenciones de índice de [firestore.indexes.json](firestore.indexes.json) se suben con `npx firebase-tools@16 deploy --only firestore` (también sube las reglas) o a mano en *Índices → Exenciones*; sin ellas la app funciona, pero cada guardado indexa de más.
 4. **Configuración del proyecto** → agrega una **Web App** → copia el objeto de config.
 5. Copia [.env.example](.env.example) a `.env.local` (ya está cubierto por `*.local` en `.gitignore`, nunca se sube) y pon ahí los 6 valores.
 
@@ -59,6 +59,23 @@ buscador del historial, cuentas, respaldar, importar Monefy, escanear ticket) �
 una sesión de Google ya resuelta de mentira, ver `test/integration/helpers.jsx`.
 Detalle y decisiones en [agents/plans/testing.md](agents/plans/testing.md).
 
+### Probar contra el emulador
+
+El guardado en Firestore y [firestore.rules](firestore.rules) se prueban aparte, contra el
+emulador oficial (necesita **Java 25** o superior; no toca tu proyecto real):
+
+```bash
+npm run test:emulator   # levanta el emulador, corre test/emulator/ y lo apaga
+```
+
+Para usar la app en el navegador con datos de mentira: `npm run emulators` en una terminal y
+`npm run dev:emulator` en otra. Y para ensayar una migración con un respaldo tuyo (se queda en
+tu máquina), con el emulador corriendo:
+
+```powershell
+$env:HILO_RESPALDO = "C:/ruta/hilo-respaldo.json"; npx vitest run -c vitest.emulator.config.js rehearsal
+```
+
 Esas dos carpetas son la **red de regresión del refactor y no se tocan**. Los tests nuevos van junto
 a la feature que prueban, en `src/**/*.test.{ts,tsx}`.
 
@@ -72,10 +89,10 @@ El build necesita los 6 `VITE_FIREBASE_*` (ver arriba) — el workflow los toma 
 
 ## Guardado de datos
 
-Los datos viven en **Firestore** (un documento por usuario, ver [src/shared/infrastructure/repositories.ts](src/shared/infrastructure/repositories.ts)), sincronizados automáticamente entre dispositivos con la misma sesión de Google — sin QR ni archivos a mano. La sesión (Google Sign-In) es obligatoria: [src/app/auth-context.tsx](src/app/auth-context.tsx) bloquea el resto de la app hasta iniciar sesión.
+Con sesión de Google, los datos viven en **Firestore**: un documento por mes, más las cuentas, categorías y saldos (ver "Firestore layout" en [CLAUDE.md](CLAUDE.md)). Se sincronizan entre dispositivos con la misma sesión, y lo que registres sin señal se guarda en el dispositivo y se envía al reconectar. Sin sesión, la app funciona igual con los datos solo en ese navegador.
 
 `indexedDbStateRepository` ([src/shared/infrastructure/indexed-db.ts](src/shared/infrastructure/indexed-db.ts)) sigue existiendo, pero solo como snapshot histórico de este dispositivo: al iniciar sesión por primera vez, si Firestore está vacío, se sube ese snapshot una sola vez (ver `src/app/application/migrate-to-firestore.ts`); si Firestore ya tiene datos, gana la nube. Para copias de seguridad manuales está Ajustes → **Respaldo de datos** (exporta todo a `.json` y restaura reemplazando). Más contexto en [CLAUDE.md](CLAUDE.md) y [tasks/backend-sync.md](tasks/backend-sync.md).
 
 ### Respaldo por correo cada 3 días
 
-Cada 3 días, [.github/workflows/email-backup.yml](.github/workflows/email-backup.yml) lee tu documento de Firestore y te lo manda por Gmail como `hilo-respaldo-AAAA-MM-DD.json`, que se restaura desde Ajustes → Respaldo. Corre en GitHub Actions sin llaves guardadas (Workload Identity Federation con una cuenta de servicio de solo lectura) y sin el plan Blaze. Secretos que necesita y cómo está armado: [agents/plans/respaldo-por-correo.md](agents/plans/respaldo-por-correo.md). Para probarlo a mano: pestaña **Actions → Respaldo por correo → Run workflow**.
+Cada 3 días, [.github/workflows/email-backup.yml](.github/workflows/email-backup.yml) lee tus datos de Firestore y te los manda por Gmail como `hilo-respaldo-AAAA-MM-DD.json`, que se restaura desde Ajustes → Respaldo. Corre en GitHub Actions sin llaves guardadas (Workload Identity Federation con una cuenta de servicio de solo lectura) y sin el plan Blaze. Secretos que necesita y cómo está armado: [agents/plans/respaldo-por-correo.md](agents/plans/respaldo-por-correo.md). Para probarlo a mano: pestaña **Actions → Respaldo por correo → Run workflow**.

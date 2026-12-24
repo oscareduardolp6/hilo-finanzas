@@ -5,6 +5,7 @@
    movimiento necesita pintar el avance al elegir plan, y una feature puede
    importar el `domain/` de otra pero no su `ui/`. */
 
+import type { Effect } from '../../../shared/domain/effect';
 import type { InstallmentPlan, PlanProgress, Transaction } from '../../../shared/domain/types';
 
 export type { PlanProgress };
@@ -15,6 +16,8 @@ const EPSILON = 0.005;
 export function computePlanProgress(
   installmentPlans: InstallmentPlan[],
   transactions: Transaction[],
+  /** Lo abonado en movimientos que aún no se cargan (centavos). */
+  missing?: Effect | null,
 ): Record<string, PlanProgress> {
   const map: Record<string, PlanProgress> = {};
   for (const p of installmentPlans) {
@@ -22,7 +25,7 @@ export function computePlanProgress(
     // MSI pasa por una segunda cuenta de "tarjeta".
     const paid = transactions
       .filter(t => (t.type === 'transfer' || t.type === 'expense') && t.installmentPlanId === p.id)
-      .reduce((s, t) => s + t.amount, 0);
+      .reduce((s, t) => s + t.amount, (missing?.plans[p.id] ?? 0) / 100);
     const per = p.installmentsCount > 0 ? p.totalAmount / p.installmentsCount : 0;
     const installmentsPaid = per > 0 ? paid / per : 0;
     const remaining = Math.max(p.totalAmount - paid, 0);

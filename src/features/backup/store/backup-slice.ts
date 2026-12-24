@@ -15,7 +15,7 @@ import type { Deps } from '../../../app/dependencies';
 import { runR, runRT, runRTE } from '../../../app/run';
 import type { HiloStore } from '../../../app/store';
 import { selectDataState } from '../../../app/store/data-slice';
-import { messageFor } from '../../../shared/domain/errors';
+import { HISTORY_LOADING_MESSAGE, messageFor } from '../../../shared/domain/errors';
 import type { HiloError } from '../../../shared/domain/errors';
 import type { DataState } from '../../../shared/domain/types';
 import { backupText, buildBackup } from '../application/build-backup';
@@ -46,12 +46,16 @@ export type BackupSlice = {
 export const createBackupSlice =
   (deps: Deps): StateCreator<HiloStore, [], [], BackupSlice> =>
   (set, get) => ({
+    // Un respaldo a medias parecería completo: espera a tener todo el historial.
     downloadBackup: () => {
-      const { payload, fileName } = runR(buildBackup(selectDataState(get())), deps);
-      deps.downloadGateway.json(payload, fileName);
+      get().whenHistoryReady(() => {
+        const { payload, fileName } = runR(buildBackup(selectDataState(get())), deps);
+        deps.downloadGateway.json(payload, fileName);
+      });
     },
 
     copyBackup: async () => {
+      if (!get().historyReady) return { ok: false, message: HISTORY_LOADING_MESSAGE };
       const text = await runRT(backupText(selectDataState(get())), deps);
       if (text === null) return { ok: false, message: 'No se pudo copiar.' };
       try {
@@ -77,6 +81,12 @@ export const createBackupSlice =
        reloj. Lo que se pierde aquí no deja lápidas a propósito — esto no es un
        borrado que haya que propagar, es otro dataset. */
     restoreBackup: (backup) => {
-      set({ ...replaceDataState(backup), toast: 'Respaldo restaurado' });
+      set({
+        ...replaceDataState(backup),
+        // El respaldo ES todo el historial, aunque el anterior no terminara de cargar.
+        historyReady: true, historyFailed: false, missing: null, loadedFrom: null,
+        replaceRequests: get().replaceRequests + 1,
+        toast: 'Respaldo restaurado',
+      });
     },
   });

@@ -1,5 +1,5 @@
 ---
-status: pendiente
+status: en-progreso
 priority: 1
 ---
 
@@ -63,7 +63,7 @@ Lo pagado por otra persona (`paidBy`) no mueve ningún saldo. Un ticket dividido
 
 **Es el punto más delicado del diseño.** Si la PC tiene en memoria un gasto de $250 que el celular ya cambió a $300, editarlo o borrarlo desde la PC calcula la diferencia contra $250 y deja el read model mal. Lo mismo pasa si el otro dispositivo ya lo borró o lo cambió de mes.
 
-- **La app nunca confía en el read model para mostrar saldos**: los sigue calculando desde los movimientos.
+- **La app calcula los saldos desde los movimientos.** Solo usa el read model unos instantes al abrir, mientras termina de cargar el historial (decidido en el plan).
 - **Al abrir, recalcula y compara.** Si `balances` no coincide con los meses, lo corrige. La corrección se hace en una transacción que relee los meses, para no pisar un cambio que entró mientras tanto.
 - **Los movimientos son correctos aunque el read model se desfase**: siempre se puede reconstruir, nunca al revés.
 - **Un registro borrado en un dispositivo no debe revivir** porque otro lo editó con datos viejos.

@@ -60,6 +60,6 @@ export const createMonefySlice =
     },
 
     importMonefy: (plan) => {
-      set(runRIO(importMonefy(selectDataState(get()), plan), deps));
+      get().whenHistoryReady(() => set(runRIO(importMonefy(selectDataState(get()), plan), deps)));
     },
   });

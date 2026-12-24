@@ -3,6 +3,7 @@
    Es la regla central de esta feature — por eso editar el `initialBalance` de
    una cuenta recalcula su saldo mostrado sin tocar un solo movimiento. */
 
+import type { Effect } from '../../../shared/domain/effect';
 import type { Account, Transaction } from '../../../shared/domain/types';
 
 /** Saldo por id de cuenta. */
@@ -28,9 +29,13 @@ export function computeAccountBalance(account: BalanceInput, transactions: Trans
   return bal;
 }
 
-export function computeBalances(accounts: BalanceInput[], transactions: Transaction[]): Balances {
+/** `missing`: lo que suman los movimientos que aún no se cargan (centavos). Solo
+ *  existe unos instantes al abrir; con el historial completo es `null`. */
+export function computeBalances(accounts: BalanceInput[], transactions: Transaction[], missing?: Effect | null): Balances {
   const map: Balances = {};
-  for (const a of accounts) map[a.id] = computeAccountBalance(a, transactions);
+  for (const a of accounts) {
+    map[a.id] = computeAccountBalance(a, transactions) + (missing?.accounts[a.id] ?? 0) / 100;
+  }
   return map;
 }
 

@@ -16,7 +16,7 @@ export function HistoryViewDesktop({
   groups, accounts, categories, expenseCategories, installmentPlans, knownStores, suggestions,
   monthCursor, onPrevMonth, onNextMonth, showAllTime, onToggleAllTime,
   searching, searchQuery, onSearchChange, filterType, onFilterType,
-  filterCategory, onFilterCategory, filterStore, onFilterStore, filterAccount, onFilterAccount, onOpenTxn, hideBalances,
+  filterCategory, onFilterCategory, filterStore, onFilterStore, filterAccount, onFilterAccount, onOpenTxn, hideBalances, pending,
 }: HistoryViewProps) {
   return (
     <div className="rounded-2xl p-6" style={{ backgroundColor: COLORS.surface }}>
@@ -81,14 +81,14 @@ export function HistoryViewDesktop({
       </div>
 
       <div className="mt-5">
-        {groups.length === 0 ? (
+        {pending ?? (groups.length === 0 ? (
           <EmptyState text={searching ? 'No hay movimientos que coincidan.' : 'No hay movimientos con estos filtros.'} />
         ) : groups.map(([label, list]) => (
           <div key={label} className="mt-4 first:mt-0">
             <p className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: COLORS.textFaint }}>{label}</p>
             {list.map(t => <TransactionRow key={t.id} txn={t} accounts={accounts} categories={categories} plans={installmentPlans} query={searching ? searchQuery.trim() : undefined} onClick={() => onOpenTxn(t)} hideBalances={hideBalances} />)}
           </div>
-        ))}
+        )))}
       </div>
     </div>
   );

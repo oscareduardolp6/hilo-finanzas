@@ -1,5 +1,10 @@
 /* El guardado automático, que antes era un `useEffect` de `App`.
 
+   Hay dos caminos según de dónde vienen los datos. Con sesión de Google
+   (`stateRepository.cloud`), `cloud-sync.ts` manda solo lo que cambió. Sin ella,
+   el modo local reescribe el estado completo en IndexedDB, como siempre: es lo
+   que hace el resto de este archivo.
+
    Dos detalles a propósito:
 
    1. **No guarda mientras `!loaded`**, para no pisar los datos del usuario con
@@ -28,6 +33,7 @@
 import * as E from 'fp-ts/Either';
 import { LOAD_FAILED_MESSAGE, messageFor } from '../shared/domain/errors';
 import { persist, persistHideBalances } from './application/persist';
+import { startCloudSync } from './cloud-sync';
 import type { Deps } from './dependencies';
 import { runRTE } from './run';
 import { selectDataState } from './store';
@@ -35,6 +41,12 @@ import type { HiloStoreApi } from './store';
 
 /** Arranca las suscripciones de guardado. Devuelve la función para cortarlas. */
 export function subscribePersistence(store: HiloStoreApi, deps: Deps): () => void {
+  const { cloud } = deps.stateRepository;
+  const sync = cloud ? startCloudSync(store, deps, cloud) : null;
+  const unsubscribeLoaded = sync
+    ? store.subscribe((state) => state.loaded, (loaded) => { if (loaded) sync.onLoaded(); })
+    : () => {};
+
   const unsubscribeData = store.subscribe(
     // Las 6 colecciones, a propósito SIN `loaded` — ver el comentario de arriba.
     (state) =>
@@ -47,6 +59,7 @@ export function subscribePersistence(store: HiloStoreApi, deps: Deps): () => voi
         state.benefitPrograms,
       ] as const,
     async () => {
+      if (sync) { sync.onChange(); return; }
       if (!store.getState().loaded) return;
       if (store.getState().loadFailed) {
         store.getState().setToast(LOAD_FAILED_MESSAGE);
@@ -57,7 +70,7 @@ export function subscribePersistence(store: HiloStoreApi, deps: Deps): () => voi
         // El toast es un texto fijo (contrato de test, ver errors.ts); la causa
         // real de un PersistenceError solo se ve aquí, en la consola.
         // eslint-disable-next-line no-console
-        console.error('Fallo al guardar en Firestore:', result.left);
+        console.error('Fallo al guardar:', result.left);
         store.getState().setToast(messageFor(result.left));
       }
     },
@@ -74,6 +87,8 @@ export function subscribePersistence(store: HiloStoreApi, deps: Deps): () => voi
   );
 
   return () => {
+    sync?.stop();
+    unsubscribeLoaded();
     unsubscribeData();
     unsubscribeHideBalances();
   };

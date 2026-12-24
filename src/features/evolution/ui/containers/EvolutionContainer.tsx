@@ -9,6 +9,7 @@
 import { useMemo } from 'react';
 import { useHiloStore } from '../../../../app/store-context';
 import { todayIso } from '../../../../shared/domain/dates';
+import { HistoryPending } from '../../../../shared/ui/history-pending';
 import { computeBalanceSeries } from '../../domain/series';
 import { EvolutionView } from '../components/EvolutionView';
 import { EvolutionViewDesktop } from '../components/EvolutionViewDesktop';
@@ -22,12 +23,16 @@ export function EvolutionContainer({ desktop }: EvolutionContainerProps) {
   const transactions = useHiloStore((s) => s.transactions);
   const range = useHiloStore((s) => s.evolutionRange);
   const hideBalances = useHiloStore((s) => s.hideBalances);
+  const historyReady = useHiloStore((s) => s.historyReady);
+  const historyFailed = useHiloStore((s) => s.historyFailed);
   const setEvolutionRange = useHiloStore((s) => s.setEvolutionRange);
 
   const series = useMemo(
     () => computeBalanceSeries(accounts, transactions, range, todayIso()),
     [accounts, transactions, range],
   );
+
+  if (!historyReady) return <HistoryPending failed={historyFailed} />;
 
   const View = desktop ? EvolutionViewDesktop : EvolutionView;
 

@@ -5,6 +5,7 @@
    `useHiloStore` — va dentro de un `useMemo` sobre las colecciones. */
 
 import type { HiloStore } from '../../../app/store';
+import type { Effect } from '../../../shared/domain/effect';
 import type { InstallmentPlan, PlanProgress, Transaction } from '../../../shared/domain/types';
 import { computePlanProgress } from '../domain/progress';
 
@@ -16,4 +17,5 @@ export const selectEditingPlan = (s: HiloStore): InstallmentPlan | null => s.edi
 export const selectPlanProgress = (s: {
   installmentPlans: InstallmentPlan[];
   transactions: Transaction[];
-}): Record<string, PlanProgress> => computePlanProgress(s.installmentPlans, s.transactions);
+  missing?: Effect | null;
+}): Record<string, PlanProgress> => computePlanProgress(s.installmentPlans, s.transactions, s.missing);

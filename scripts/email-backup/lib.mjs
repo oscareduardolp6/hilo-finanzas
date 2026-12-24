@@ -15,14 +15,39 @@ export const TIME_ZONE = 'America/Mexico_City';
 /** Si el movimiento más reciente es más viejo que esto, el correo avisa. */
 export const STALE_AFTER_DAYS = 7;
 
-/** El documento `users/{uid}` tal como lo guarda `firestoreStateRepository`:
- *  `{ blob }` con el JSON comprimido en gzip, o el objeto plano de antes de
+/** El documento `users/{uid}` de antes de guardar por mes (solo se usa si ese
+ *  usuario aún no ha migrado): `{ blob }` con el JSON comprimido en gzip, o el objeto plano de antes de
  *  la compresión. */
 export function decodeStateDocument(raw) {
   if (!raw) throw new Error('El documento del usuario no existe en Firestore.');
   const state = raw.blob ? JSON.parse(gunzipSync(Buffer.from(raw.blob)).toString('utf8')) : raw;
   if (!Array.isArray(state.accounts) || !Array.isArray(state.transactions)) {
     throw new Error('El documento de Firestore no tiene la forma esperada.');
+  }
+  return state;
+}
+
+/** Arma el estado desde los documentos por mes. `docs` es una lista de
+ *  `{ path, data }` con `path` relativo al juego de datos (`months/2026-12`,
+ *  `catalog/accounts`…). Espeja `assembleState` de
+ *  src/shared/infrastructure/cloud/layout.ts: si cambia uno, cambia el otro. */
+export function assembleDataset(docs) {
+  const state = {
+    accounts: [], categories: [], transactions: [], installmentPlans: [], tombstones: [], benefitPrograms: [],
+  };
+  const sorted = [...docs].sort((a, b) => (a.path < b.path ? -1 : 1));
+  for (const { path, data } of sorted) {
+    const [kind, id] = path.split('/');
+    const collection = kind === 'months' ? 'transactions' : id.startsWith('tombstones-') ? 'tombstones' : id;
+    if (!state[collection]) continue;
+    const records = (kind === 'months' ? data.transactions : data.records) || {};
+    const ids = new Set([...(data.order || []), ...Object.keys(records)]);
+    for (const recordId of ids) if (records[recordId]) state[collection].push(records[recordId]);
+  }
+  // El catálogo siempre tiene su documento, aunque esté vacío: si falta, no se
+  // leyó bien, y un respaldo incompleto es peor que un error.
+  if (!sorted.some((d) => d.path === 'catalog/accounts')) {
+    throw new Error('El juego de datos de Firestore está incompleto.');
   }
   return state;
 }

@@ -1,4 +1,4 @@
-/* Respaldo por correo (cada 3 días, ver el workflow): lee el documento del usuario en Firestore y lo
+/* Respaldo por correo (cada 3 días, ver el workflow): lee los datos del usuario en Firestore y los
    manda como adjunto a su Gmail. Lo corre `.github/workflows/email-backup.yml`.
 
    Variables de entorno:
@@ -16,7 +16,8 @@
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import nodemailer from 'nodemailer';
-import { buildBackupPayload, decodeStateDocument, emailBody, emailSubject, encodeBackup, summarize } from './lib.mjs';
+import { buildBackupPayload, emailBody, emailSubject, encodeBackup, summarize } from './lib.mjs';
+import { readState } from './read-state.mjs';
 
 function env(name, { optional = false } = {}) {
   const value = process.env[name]?.trim();
@@ -32,8 +33,7 @@ async function main() {
   const to = env('BACKUP_TO', { optional: true }) || gmailUser;
 
   initializeApp({ credential: applicationDefault(), projectId });
-  const snap = await getFirestore().collection('users').doc(uid).get();
-  const state = decodeStateDocument(snap.exists ? snap.data() : null);
+  const state = await readState(getFirestore(), uid);
 
   const now = new Date();
   const summary = summarize(state, now);

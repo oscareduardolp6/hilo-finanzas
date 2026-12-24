@@ -8,6 +8,8 @@
 import { useMemo } from 'react';
 import { useHiloStore } from '../../../../app/store-context';
 import { addMonths, isoFromEpoch, monthKey } from '../../../../shared/domain/dates';
+import { HistoryPending } from '../../../../shared/ui/history-pending';
+import { SheetOverlay } from '../../../../shared/ui/sheet-overlay';
 import { computeBenefitTotals } from '../../domain/totals';
 import { BenefitsModal } from '../components/BenefitsModal';
 
@@ -17,7 +19,18 @@ export type BenefitsContainerProps = {
 
 export function BenefitsContainer({ desktop }: BenefitsContainerProps) {
   const open = useHiloStore((s) => s.benefitsModalOpen);
+  const historyReady = useHiloStore((s) => s.historyReady);
+  const historyFailed = useHiloStore((s) => s.historyFailed);
+  const setOpen = useHiloStore((s) => s.setBenefitsModalOpen);
   if (!open) return null;
+  // Los totales son de los últimos 6 meses: no se pueden dar a medias.
+  if (!historyReady) {
+    return (
+      <SheetOverlay onClose={() => setOpen(false)} desktop={desktop}>
+        <HistoryPending failed={historyFailed} />
+      </SheetOverlay>
+    );
+  }
   return <BenefitsSheet desktop={desktop} />;
 }
 

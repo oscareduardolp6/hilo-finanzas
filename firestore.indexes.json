@@ -1,0 +1,25 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "months",
+      "fieldPath": "transactions",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "months",
+      "fieldPath": "order",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "catalog",
+      "fieldPath": "records",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "catalog",
+      "fieldPath": "order",
+      "indexes": []
+    }
+  ]
+}

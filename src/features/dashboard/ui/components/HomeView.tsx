@@ -3,6 +3,7 @@
    `HomeContainer`. Su versión de escritorio es `HomeViewDesktop`, con los
    mismos props. */
 
+import type { ReactNode } from 'react';
 import { ArrowUpRight, ArrowDownRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { accountTypeFor } from '../../../../shared/design/icons';
 import { COLORS } from '../../../../shared/design/tokens';
@@ -42,13 +43,15 @@ export type HomeViewProps = {
   onOpenTxn: (txn: Transaction) => void;
   /** Modo privado: todo monto se reemplaza por un placeholder. */
   hideBalances?: boolean;
+  /** Lo que va en lugar de los datos del mes mientras no se han cargado. */
+  pending?: ReactNode;
 };
 
 export function HomeView({
   monthCursor, onPrevMonth, onNextMonth, totalBalance, totalIncome, totalExpense,
   categoryTotals, accounts, balances, recentTxns, categories, installmentPlans,
   activePlans, planProgress, onSliceClick, onSeeAll, onSeeMsi, onOpenMsiPlan, onOpenTxn,
-  hideBalances,
+  hideBalances, pending,
 }: HomeViewProps) {
   return (
     <div className="pt-2">
@@ -70,21 +73,21 @@ export function HomeView({
               <ArrowUpRight size={13} style={{ color: COLORS.income }} />
               <span className="text-xs" style={{ color: COLORS.income }}>Ingresos</span>
             </div>
-            <p className="font-mono-custom font-semibold mt-1" style={{ color: COLORS.income }}>{formatMoney(totalIncome, hideBalances)}</p>
+            <p className="font-mono-custom font-semibold mt-1" style={{ color: COLORS.income }}>{pending ? '…' : formatMoney(totalIncome, hideBalances)}</p>
           </div>
           <div className="rounded-xl p-3" style={{ backgroundColor: COLORS.expenseSoft }}>
             <div className="flex items-center gap-1">
               <ArrowDownRight size={13} style={{ color: COLORS.expense }} />
               <span className="text-xs" style={{ color: COLORS.expense }}>Gastos</span>
             </div>
-            <p className="font-mono-custom font-semibold mt-1" style={{ color: COLORS.expense }}>{formatMoney(totalExpense, hideBalances)}</p>
+            <p className="font-mono-custom font-semibold mt-1" style={{ color: COLORS.expense }}>{pending ? '…' : formatMoney(totalExpense, hideBalances)}</p>
           </div>
         </div>
       </div>
 
       <div className="rounded-2xl p-5 mt-4" style={{ backgroundColor: COLORS.surface }}>
         <p className="text-sm font-semibold font-display mb-2" style={{ color: COLORS.text }}>Gastos por categoría</p>
-        <ExpenseDonut data={categoryTotals} total={totalExpense} onSliceClick={onSliceClick} hideBalances={hideBalances} />
+        {pending ?? <ExpenseDonut data={categoryTotals} total={totalExpense} onSliceClick={onSliceClick} hideBalances={hideBalances} />}
       </div>
 
       <div className="mt-5">
@@ -125,13 +128,13 @@ export function HomeView({
           <p className="text-sm font-semibold font-display" style={{ color: COLORS.text }}>Movimientos recientes</p>
           <button onClick={onSeeAll} className="text-xs font-medium" style={{ color: COLORS.accent }}>Ver todo</button>
         </div>
-        {recentTxns.length === 0 ? (
+        {pending ?? (recentTxns.length === 0 ? (
           <EmptyState text="Aún no hay movimientos este mes." />
         ) : (
           <div>
             {recentTxns.map(t => <TransactionRow key={t.id} txn={t} accounts={accounts} categories={categories} plans={installmentPlans} onClick={() => onOpenTxn(t)} hideBalances={hideBalances} />)}
           </div>
-        )}
+        ))}
       </div>
     </div>
   );

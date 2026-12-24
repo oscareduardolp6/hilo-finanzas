@@ -167,7 +167,8 @@ export const createTransactionsSlice =
       });
     },
 
-    resetTransactions: () => {
+    // Sin todo el historial solo borraría los meses ya cargados.
+    resetTransactions: () => get().whenHistoryReady(() => {
       const { transactions, tombstones } = get();
       const result = runRIO(resetTransactions({ transactions, tombstones }), deps);
       set({
@@ -175,5 +176,5 @@ export const createTransactionsSlice =
         tombstones: result.tombstones,
         toast: result.toast,
       });
-    },
+    }),
   });

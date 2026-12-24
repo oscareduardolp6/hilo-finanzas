@@ -6,6 +6,7 @@
    dentro de un `useMemo` sobre las colecciones, que es lo que hacía `App`. */
 
 import type { HiloStore } from '../../../app/store';
+import type { Effect } from '../../../shared/domain/effect';
 import type { Account, Transaction } from '../../../shared/domain/types';
 import { accountHasTransactions, computeBalances, computeTotalBalance } from '../domain/balance';
 import type { Balances } from '../domain/balance';
@@ -15,13 +16,14 @@ export const selectAccountModalOpen = (s: HiloStore): boolean => s.accountModalO
 export const selectEditingAccount = (s: HiloStore): Account | null => s.editingAccount;
 
 /** Deriva los saldos. Envuélvelo en `useMemo`: devuelve un objeto nuevo. */
-export const selectBalances = (s: { accounts: Account[]; transactions: Transaction[] }): Balances =>
-  computeBalances(s.accounts, s.transactions);
+export const selectBalances = (s: { accounts: Account[]; transactions: Transaction[]; missing?: Effect | null }): Balances =>
+  computeBalances(s.accounts, s.transactions, s.missing);
 
-export const selectTotalBalance = (s: { accounts: Account[]; transactions: Transaction[] }): number =>
+export const selectTotalBalance = (s: { accounts: Account[]; transactions: Transaction[]; missing?: Effect | null }): number =>
   computeTotalBalance(selectBalances(s));
 
 /** Condición del botón "Eliminar cuenta". Devuelve un booleano, así que sí es
  *  seguro pasarlo directo a `useHiloStore`. */
 export const selectEditingAccountCanDelete = (s: HiloStore): boolean =>
-  s.editingAccount ? !accountHasTransactions(s.editingAccount.id, s.transactions) : false;
+  // Con el historial a medias no se sabe si tiene movimientos: no se ofrece.
+  s.editingAccount ? s.historyReady && !accountHasTransactions(s.editingAccount.id, s.transactions) : false;

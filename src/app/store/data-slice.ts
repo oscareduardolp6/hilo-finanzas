@@ -19,9 +19,14 @@ import type {
   Tombstone,
   Transaction,
 } from '../../shared/domain/types';
-import { LOAD_FAILED_MESSAGE } from '../../shared/domain/errors';
-import { hydrate } from '../application/hydrate';
+import type { Effect } from '../../shared/domain/effect';
+import {
+  HISTORY_FAILED_MESSAGE, HISTORY_LOADING_MESSAGE, LOAD_FAILED_MESSAGE, OFFLINE_COPY_MESSAGE,
+} from '../../shared/domain/errors';
+import { applyChanges, resolveAgainst } from '../../shared/domain/state-diff';
+import { hydrateFrom, readStoredState } from '../application/hydrate';
 import { migrateToFirestore } from '../application/migrate-to-firestore';
+import * as RT from 'fp-ts/ReaderTask';
 import type { Deps } from '../dependencies';
 import { runRT } from '../run';
 import { makeSetter } from './setter';
@@ -43,6 +48,24 @@ export type DataSlice = {
   tombstones: Tombstone[];
   benefitPrograms: BenefitProgram[];
 
+  /* --- Solo con sesión de Google (ver `cloud-sync.ts`) ------------------- */
+
+  /** Lo último que se sabe que está en Firestore. Lo que difiera de esto es lo
+   *  que falta guardar. `null` = no hay nada leído de la nube. */
+  synced: DataState | null;
+  /** `false` mientras `transactions` solo trae los meses recientes. NADA que
+   *  dependa de todo el historial puede darse por bueno antes. */
+  historyReady: boolean;
+  /** Se intentó terminar de cargar el historial y no se pudo. */
+  historyFailed: boolean;
+  /** Lo que suman los movimientos que faltan por cargar, en centavos. */
+  missing: Effect | null;
+  /** El primer mes (`YYYY-MM`) que ya está en `transactions`. */
+  loadedFrom: string | null;
+  /** Sube con cada reemplazo total (restaurar un respaldo): esos se guardan
+   *  completos, no como diferencia. */
+  replaceRequests: number;
+
   setAccounts: Setter<Account[]>;
   setCategories: Setter<Category[]>;
   setTransactions: Setter<Transaction[]>;
@@ -52,6 +75,9 @@ export type DataSlice = {
 
   /** Corre el caso de uso `hydrate` y vuelca el resultado. */
   hydrateFromRepositories: () => Promise<void>;
+  /** Corre `action` cuando el historial esté completo: ya, si lo está. Si no se
+   *  pudo cargar, avisa y no la corre. */
+  whenHistoryReady: (action: () => void) => void;
 };
 
 /** Las 6 colecciones tal como se guardan, sin lo efímero. */
@@ -64,11 +90,21 @@ export const selectDataState = (state: DataSlice): DataState => ({
   benefitPrograms: state.benefitPrograms,
 });
 
+/** ¿Están ya los movimientos de ese mes (`YYYY-MM`)? */
+export const selectMonthReady = (s: Pick<DataSlice, 'historyReady' | 'loadedFrom'>, month: string): boolean =>
+  s.historyReady || (s.loadedFrom !== null && month >= s.loadedFrom);
+
 export const createDataSlice =
   (deps: Deps): StateCreator<HiloStore, [], [], DataSlice> =>
-  (set) => ({
+  (set, get, store) => ({
     loaded: false,
     loadFailed: false,
+    synced: null,
+    historyReady: true,
+    historyFailed: false,
+    missing: null,
+    loadedFrom: null,
+    replaceRequests: 0,
     accounts: DEFAULT_ACCOUNTS,
     categories: DEFAULT_CATEGORIES,
     transactions: buildDefaultTransactions(),
@@ -86,12 +122,15 @@ export const createDataSlice =
     hydrateFromRepositories: async () => {
       // Siembra Firestore con el snapshot local si hace falta, ANTES de leer
       // — así `hydrate` ya ve el dato recién migrado en el primer arranque.
-      await runRT(migrateToFirestore, deps);
-      const { data, dataLoadFailed, ocrSettings, hideBalances } = await runRT(hydrate, deps);
-      // UN SOLO `set`, a propósito: el suscriptor de persistencia observa las 5
-      // colecciones y `loaded` a la vez, así que esto dispara exactamente un
-      // guardado — el mismo que hacía el `useEffect` original al pasar `loaded`
-      // a true, que reescribía la semilla de demo en un perfil nuevo.
+      const { remote, seeded } = await runRT(migrateToFirestore, deps);
+      const { data: stored, cloud, dataLoadFailed, ocrSettings, hideBalances } =
+        await runRT(hydrateFrom(seeded ? readStoredState : RT.of(remote)), deps);
+      // Lo que este dispositivo registró y nunca se confirmó vuelve a aplicarse
+      // sobre lo recién leído. Queda como diferencia contra `synced`, así que la
+      // suscripción de guardado lo envía sola.
+      const data = stored && cloud ? applyChanges(stored, resolveAgainst(cloud.pending, stored).apply) : stored;
+      // UN SOLO `set`, a propósito: el suscriptor de persistencia nunca debe ver
+      // las colecciones nuevas sin su `synced`, o las tomaría por cambios.
       set({
         // Cada colección solo se pisa si venía en el blob: un blob viejo puede
         // no traer `tombstones`, y ahí se conserva el valor inicial.
@@ -105,9 +144,30 @@ export const createDataSlice =
           ? { ocrSettings: { apiKey: ocrSettings.apiKey || '', model: ocrSettings.model || '' } }
           : {}),
         hideBalances,
+        ...(cloud
+          ? {
+              synced: stored,
+              historyReady: cloud.missing === null,
+              missing: cloud.missing,
+              loadedFrom: cloud.loadedFrom,
+              ...(cloud.source === 'device' ? { toast: OFFLINE_COPY_MESSAGE } : {}),
+            }
+          : {}),
         loadFailed: dataLoadFailed,
         ...(dataLoadFailed ? { toast: LOAD_FAILED_MESSAGE } : {}),
         loaded: true,
+      });
+    },
+
+    whenHistoryReady: (action) => {
+      if (get().historyReady) { action(); return; }
+      if (get().historyFailed) { set({ toast: HISTORY_FAILED_MESSAGE }); return; }
+      set({ toast: HISTORY_LOADING_MESSAGE });
+      const unsubscribe = store.subscribe((state) => {
+        if (!state.historyReady && !state.historyFailed) return;
+        unsubscribe();
+        if (state.historyReady) action();
+        else set({ toast: HISTORY_FAILED_MESSAGE });
       });
     },
   });

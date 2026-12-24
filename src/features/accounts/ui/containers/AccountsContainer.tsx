@@ -23,7 +23,8 @@ export function AccountsContainer({ desktop }: AccountsContainerProps) {
 
   // `useMemo` y no un selector: `computeBalances` devuelve un objeto nuevo cada
   // vez, y zustand v5 compara por identidad. Es el mismo memo que tenía `App`.
-  const balances = useMemo(() => computeBalances(accounts, transactions), [accounts, transactions]);
+  const missing = useHiloStore((s) => s.missing);
+  const balances = useMemo(() => computeBalances(accounts, transactions, missing), [accounts, transactions, missing]);
 
   const View = desktop ? AccountsViewDesktop : AccountsView;
 

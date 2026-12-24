@@ -19,7 +19,7 @@ export function HomeViewDesktop({
   monthCursor, onPrevMonth, onNextMonth, totalBalance, totalIncome, totalExpense,
   categoryTotals, accounts, balances, recentTxns, categories, installmentPlans,
   activePlans, planProgress, onSliceClick, onSeeAll, onSeeMsi, onOpenMsiPlan, onOpenTxn,
-  hideBalances,
+  hideBalances, pending,
 }: HomeViewProps) {
   return (
     <div className="grid grid-cols-3 gap-6">
@@ -46,21 +46,21 @@ export function HomeViewDesktop({
                 <ArrowUpRight size={14} style={{ color: COLORS.income }} />
                 <span className="text-xs" style={{ color: COLORS.income }}>Ingresos</span>
               </div>
-              <p className="font-mono-custom font-semibold text-lg mt-1" style={{ color: COLORS.income }}>{formatMoney(totalIncome, hideBalances)}</p>
+              <p className="font-mono-custom font-semibold text-lg mt-1" style={{ color: COLORS.income }}>{pending ? '…' : formatMoney(totalIncome, hideBalances)}</p>
             </div>
             <div className="rounded-xl p-4" style={{ backgroundColor: COLORS.expenseSoft }}>
               <div className="flex items-center gap-1">
                 <ArrowDownRight size={14} style={{ color: COLORS.expense }} />
                 <span className="text-xs" style={{ color: COLORS.expense }}>Gastos</span>
               </div>
-              <p className="font-mono-custom font-semibold text-lg mt-1" style={{ color: COLORS.expense }}>{formatMoney(totalExpense, hideBalances)}</p>
+              <p className="font-mono-custom font-semibold text-lg mt-1" style={{ color: COLORS.expense }}>{pending ? '…' : formatMoney(totalExpense, hideBalances)}</p>
             </div>
           </div>
         </div>
 
         <div className="rounded-2xl p-6" style={{ backgroundColor: COLORS.surface }}>
           <p className="text-sm font-semibold font-display mb-3" style={{ color: COLORS.text }}>Gastos por categoría</p>
-          <ExpenseDonut data={categoryTotals} total={totalExpense} onSliceClick={onSliceClick} hideBalances={hideBalances} />
+          {pending ?? <ExpenseDonut data={categoryTotals} total={totalExpense} onSliceClick={onSliceClick} hideBalances={hideBalances} />}
         </div>
 
         <div className="rounded-2xl p-6" style={{ backgroundColor: COLORS.surface }}>
@@ -68,13 +68,13 @@ export function HomeViewDesktop({
             <p className="text-sm font-semibold font-display" style={{ color: COLORS.text }}>Movimientos recientes</p>
             <button onClick={onSeeAll} className="text-xs font-medium" style={{ color: COLORS.accent }}>Ver todo</button>
           </div>
-          {recentTxns.length === 0 ? (
+          {pending ?? (recentTxns.length === 0 ? (
             <EmptyState text="Aún no hay movimientos este mes." />
           ) : (
             <div>
               {recentTxns.map(t => <TransactionRow key={t.id} txn={t} accounts={accounts} categories={categories} plans={installmentPlans} onClick={() => onOpenTxn(t)} hideBalances={hideBalances} />)}
             </div>
-          )}
+          ))}
         </div>
       </div>
 
