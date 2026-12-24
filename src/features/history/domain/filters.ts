@@ -127,11 +127,10 @@ export function filterHistoryTransactions({
   return list;
 }
 
-/** Lo que ofrece el `<datalist>` del buscador: las `limit` tiendas/descripciones
- *  usadas más recientemente (movimientos y planes incluidos), no todo el
- *  historial — sin tope la lista crece para siempre y ahoga lo relevante con
- *  sugerencias viejas. Sigue el mismo criterio de recencia que
- *  `computeRecentTxns` (fecha, `createdAt` como desempate). */
+/** Las tiendas y descripciones ya usadas (movimientos y planes incluidos), de la
+ *  más reciente a la más vieja: la materia prima del autocompletado. Sigue el
+ *  mismo criterio de recencia que `computeRecentTxns` (fecha, `createdAt` como
+ *  desempate). Lo que se ofrece según lo escrito lo decide `matchSuggestions`. */
 export function computeHistorySuggestions(
   transactions: Transaction[],
   installmentPlans: InstallmentPlan[],
@@ -159,4 +158,24 @@ export function computeHistorySuggestions(
     .sort((a, b) => b[1][0].localeCompare(a[1][0]) || b[1][1] - a[1][1])
     .slice(0, limit)
     .map(([value]) => value);
+}
+
+/** Las sugerencias para lo que se lleva escrito. `candidates` viene de la más
+ *  reciente a la más vieja, y ese orden se respeta dentro de cada nivel: primero
+ *  las que empiezan igual, luego las que tienen una palabra que empieza igual, y
+ *  al final las que solo lo contienen.
+ *
+ *  `q` va normalizado, como en `HistoryFilter`. "Oxxo" y "OXXO" son la misma
+ *  sugerencia, y lo que ya está escrito completo no se vuelve a ofrecer. */
+export function matchSuggestions(candidates: readonly string[], q: string, limit = 6): string[] {
+  if (!q) return [];
+  const seen = new Set<string>([q]);
+  const levels: [string[], string[], string[]] = [[], [], []];
+  for (const value of candidates) {
+    const text = normalizeForSearch(value).trim();
+    if (!text.includes(q) || seen.has(text)) continue;
+    seen.add(text);
+    levels[text.startsWith(q) ? 0 : text.includes(` ${q}`) ? 1 : 2].push(value);
+  }
+  return levels.flat().slice(0, limit);
 }

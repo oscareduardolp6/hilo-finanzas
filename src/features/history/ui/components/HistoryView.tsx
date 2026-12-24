@@ -6,25 +6,33 @@
    `HistoryContainer`; aquí solo queda el layout. */
 
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { COLORS } from '../../../../shared/design/tokens';
 import { monthLabel } from '../../../../shared/domain/dates';
 import type { Account, Category, InstallmentPlan, Transaction } from '../../../../shared/domain/types';
-import { EmptyState } from '../../../../shared/ui/empty-state';
-import { TransactionRow } from '../../../../shared/ui/transaction-row';
 import type { HistoryFilterType } from '../../domain/filters';
+import { HistoryList } from './HistoryList';
+import { HistorySearchBox } from './HistorySearchBox';
 
 export type HistoryViewProps = {
   /** Lo que va en lugar de la lista mientras falte historial por cargar. */
   pending?: ReactNode;
-  /** Ya filtrados y agrupados por día, del más nuevo al más viejo. */
+  /** Ya filtrados, recortados a lo que toca pintar y agrupados por día, del más
+   *  nuevo al más viejo. */
   groups: Array<[string, Transaction[]]>;
+  /** Cuántos más cumplen los filtros y todavía no se pintan. */
+  remaining: number;
+  onShowMore: () => void;
+  /** La búsqueda a la que corresponden `groups`: puede ir un instante detrás de
+   *  `searchQuery` mientras se teclea. */
+  listQuery: string | undefined;
   accounts: Account[];
   categories: Category[];
   /** Solo las de gasto: es lo que ofrece el desplegable de categoría. */
   expenseCategories: Category[];
   installmentPlans: InstallmentPlan[];
   knownStores: string[];
+  /** El autocompletado para lo que se lleva escrito. */
   suggestions: string[];
   monthCursor: Date;
   onPrevMonth: () => void;
@@ -51,7 +59,7 @@ export type HistoryViewProps = {
 };
 
 export function HistoryView({
-  groups, accounts, categories, expenseCategories, installmentPlans, knownStores, suggestions,
+  groups, remaining, onShowMore, listQuery, accounts, categories, expenseCategories, installmentPlans, knownStores, suggestions,
   monthCursor, onPrevMonth, onNextMonth, showAllTime, onToggleAllTime,
   searching, searchQuery, onSearchChange, typeFilters, filterType, onFilterType,
   filterCategory, onFilterCategory, filterStore, onFilterStore, filterAccount, onFilterAccount, onOpenTxn, hideBalances, pending,
@@ -75,26 +83,7 @@ export function HistoryView({
         </button>
       )}
 
-      <div className="relative mt-3">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: COLORS.textMuted }} />
-        <input
-          type="search"
-          list="history-search-list"
-          value={searchQuery}
-          onChange={e => onSearchChange(e.target.value)}
-          placeholder="Buscar en el historial…"
-          className="w-full pl-9 pr-9 py-2 rounded-xl text-sm outline-none"
-          style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text, border: `1px solid ${COLORS.border}` }}
-        />
-        {searchQuery && (
-          <button onClick={() => onSearchChange('')} aria-label="Limpiar búsqueda" className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center" style={{ color: COLORS.textMuted }}>
-            <X size={14} />
-          </button>
-        )}
-        <datalist id="history-search-list">
-          {suggestions.map(s => <option key={s} value={s} />)}
-        </datalist>
-      </div>
+      <HistorySearchBox value={searchQuery} onChange={onSearchChange} suggestions={suggestions} className="mt-3" />
 
       <div className="flex gap-2 mt-3 overflow-x-auto hilo-scroll pb-1">
         {typeFilters.map(f => (
@@ -120,14 +109,19 @@ export function HistoryView({
       </div>
 
       <div className="mt-4">
-        {pending ?? (groups.length === 0 ? (
-          <EmptyState text={searching ? 'No hay movimientos que coincidan.' : 'No hay movimientos con estos filtros.'} />
-        ) : groups.map(([label, list]) => (
-          <div key={label} className="mt-4 first:mt-0">
-            <p className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: COLORS.textFaint }}>{label}</p>
-            {list.map(t => <TransactionRow key={t.id} txn={t} accounts={accounts} categories={categories} plans={installmentPlans} query={searching ? searchQuery.trim() : undefined} onClick={() => onOpenTxn(t)} hideBalances={hideBalances} />)}
-          </div>
-        )))}
+        {pending ?? (
+          <HistoryList
+            groups={groups}
+            remaining={remaining}
+            onShowMore={onShowMore}
+            accounts={accounts}
+            categories={categories}
+            installmentPlans={installmentPlans}
+            query={listQuery}
+            onOpenTxn={onOpenTxn}
+            hideBalances={hideBalances}
+          />
+        )}
       </div>
     </div>
   );

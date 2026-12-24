@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 import type { InstallmentPlan, Transaction } from '../../../shared/domain/types';
-import { computeHistorySuggestions, computeTypeFilters, filterHistoryTransactions } from './filters';
+import { computeHistorySuggestions, computeTypeFilters, filterHistoryTransactions, matchSuggestions } from './filters';
 
 const enero = new Date(2026, 0, 1);
 const febrero = new Date(2026, 1, 1);
@@ -219,6 +219,26 @@ describe('computeHistorySuggestions', () => {
       gasto('c', '2026-09-03', { store: 'C', description: '' }),
     ];
     expect(computeHistorySuggestions(txns, [], 2)).toEqual(['C', 'B']);
+  });
+});
+
+describe('matchSuggestions', () => {
+  it('sin nada escrito no ofrece nada', () => {
+    expect(matchSuggestions(['Oxxo'], '')).toEqual([]);
+  });
+
+  it('primero las que empiezan igual, luego por palabra, luego las que lo contienen', () => {
+    expect(matchSuggestions(['Medicinas', 'Boletos de cine', 'Cinépolis', 'Cinta'], 'cin'))
+      .toEqual(['Cinépolis', 'Cinta', 'Boletos de cine', 'Medicinas']);
+  });
+
+  it('no repite la misma con otras mayúsculas o acentos, ni ofrece lo ya escrito', () => {
+    expect(matchSuggestions(['Café', 'CAFE', 'Cafetería'], 'caf')).toEqual(['Café', 'Cafetería']);
+    expect(matchSuggestions(['Café', 'Cafetería'], 'cafe')).toEqual(['Cafetería']);
+  });
+
+  it('respeta el límite', () => {
+    expect(matchSuggestions(['a1', 'a2', 'a3'], 'a', 2)).toEqual(['a1', 'a2']);
   });
 });
 

@@ -191,14 +191,96 @@ describe('buscador', () => {
 
     expect(screen.getByText('No hay movimientos que coincidan.')).toBeInTheDocument();
   });
+});
 
-  it('ofrece como sugerencias lo ya escrito, planes incluidos', async () => {
-    const { container } = await renderFeature(<HistoryContainer />, { state: base });
+describe('autocompletado', () => {
+  const buscador = () => screen.getByPlaceholderText('Buscar en el historial…');
+  const opciones = () => screen.queryAllByRole('option').filter(o => o.tagName === 'LI').map(o => o.textContent);
 
-    const opciones = [...container.querySelectorAll('datalist option')].map(o => o.getAttribute('value'));
-    expect(opciones).toContain('Audífonos');
-    expect(opciones).toContain('Tacos');
-    expect(opciones).toContain('Walmart');
+  it('solo aparece al escribir, sin importar acentos, planes incluidos', async () => {
+    const { user } = await renderFeature(<HistoryContainer />, { state: base });
+
+    await user.click(buscador());
+    expect(opciones()).toEqual([]);
+
+    await user.type(buscador(), 'audi');
+    expect(opciones()).toEqual(['Audífonos']);
+  });
+
+  it('elegir una la busca y cierra la lista', async () => {
+    const { user, container } = await renderFeature(<HistoryContainer />, { state: base });
+
+    await user.type(buscador(), 'caf');
+    await user.click(screen.getByRole('option', { name: 'Café antiguo' }));
+
+    expect(buscador()).toHaveValue('Café antiguo');
+    expect(opciones()).toEqual([]);
+    expect(filas(container)).toHaveLength(1);
+  });
+
+  it('se maneja con el teclado: flechas, Enter y Escape', async () => {
+    const { user } = await renderFeature(<HistoryContainer />, { state: base });
+
+    await user.type(buscador(), 't');
+    expect(opciones()).toEqual(['Tenis', 'Tacos', 'Walmart', 'Café antiguo']);
+
+    // Arriba desde lo escrito da la vuelta a la última; abajo regresa.
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('option', { name: 'Café antiguo' })).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    const tacosOpcion = screen.getByRole('option', { name: 'Tacos' });
+    expect(tacosOpcion).toHaveAttribute('aria-selected', 'true');
+    expect(buscador()).toHaveAttribute('aria-activedescendant', tacosOpcion.id);
+
+    await user.keyboard('{Enter}');
+    expect(buscador()).toHaveValue('Tacos');
+
+    await user.type(buscador(), '{Backspace}');
+    expect(opciones()).toEqual(['Tacos']);
+    await user.keyboard('{Escape}');
+    expect(opciones()).toEqual([]);
+    expect(buscador()).toHaveValue('Taco');
+  });
+
+  it('se cierra al salir del campo', async () => {
+    const { user } = await renderFeature(<HistoryContainer />, { state: base });
+
+    await user.type(buscador(), 'wal');
+    expect(opciones()).toEqual(['Walmart']);
+    await user.tab();
+    expect(opciones()).toEqual([]);
+  });
+});
+
+describe('listas largas', () => {
+  const muchos: Transaction[] = Array.from({ length: 120 }, (_, i) => ({
+    ...tacos, id: `n${i}`, description: `Compra ${i}`, date: '2020-01-01', createdAt: i,
+  }));
+
+  it('pinta por partes, y cambiar la búsqueda vuelve al principio', async () => {
+    const { user, container } = await renderFeature(<HistoryContainer />, { state: { ...base, transactions: muchos } });
+    const buscador = screen.getByPlaceholderText('Buscar en el historial…');
+
+    await user.type(buscador, 'compr');
+    expect(filas(container)).toHaveLength(50);
+    expect(contiene(container, 'Compra 119')).toBe(true);
+
+    await user.click(screen.getByText('Mostrar más (70)'));
+    expect(filas(container)).toHaveLength(100);
+    await user.click(screen.getByText('Mostrar más (20)'));
+    expect(filas(container)).toHaveLength(120);
+    expect(screen.queryByText(/^Mostrar más/)).toBeNull();
+
+    await user.type(buscador, 'a');
+    expect(filas(container)).toHaveLength(50);
+  });
+
+  it('encuentra algo aunque quede más allá de la primera parte', async () => {
+    const { user, container } = await renderFeature(<HistoryContainer />, { state: { ...base, transactions: muchos } });
+
+    await user.type(screen.getByPlaceholderText('Buscar en el historial…'), 'compra 0');
+
+    expect(filas(container)).toHaveLength(1);
   });
 });
 
@@ -241,7 +323,5 @@ describe('escritorio', () => {
 
     expect(container.querySelector('.rounded-2xl.p-6')).not.toBeNull();
     expect(contiene(container, 'Tacos')).toBe(true);
-    // Su `datalist` tiene id propio para no chocar con el de la vista móvil.
-    expect(container.querySelector('#history-search-list-desktop')).not.toBeNull();
   });
 });

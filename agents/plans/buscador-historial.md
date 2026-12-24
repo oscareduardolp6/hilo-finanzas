@@ -1,5 +1,7 @@
 # Plan: Buscador en el historial
 
+> **Reemplazado en parte.** El `<datalist>` ya no existe: hoy es una lista propia, y los movimientos se pintan por partes. Ver [busqueda-historial-rapida.md](busqueda-historial-rapida.md).
+
 > Implementa [tasks/buscador-historial.md](../../tasks/buscador-historial.md). Ver la nota de sincronización en [CLAUDE.md](../../CLAUDE.md) — si el código diverge de lo aquí descrito, actualiza este documento en el mismo cambio.
 
 ## Context

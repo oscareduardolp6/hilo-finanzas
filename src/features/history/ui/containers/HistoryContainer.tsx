@@ -9,7 +9,7 @@
    propio: liga sus setters. La única acción de historial que existe vive en
    `dashboard` (`showCategoryInHistory`), porque el disparo es de allá. */
 
-import { useMemo } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { selectMonthReady } from '../../../../app/store/data-slice';
 import { useHiloStore } from '../../../../app/store-context';
 import { addMonths, monthKey } from '../../../../shared/domain/dates';
@@ -17,9 +17,14 @@ import { groupByDate } from '../../../../shared/domain/grouping';
 import { normalizeForSearch } from '../../../../shared/domain/search';
 import { HistoryPending } from '../../../../shared/ui/history-pending';
 import { computeKnownStores } from '../../../transactions/domain/queries';
-import { computeHistorySuggestions, computeTypeFilters, filterHistoryTransactions } from '../../domain/filters';
+import { computeHistorySuggestions, computeTypeFilters, filterHistoryTransactions, matchSuggestions } from '../../domain/filters';
 import { HistoryView } from '../components/HistoryView';
 import { HistoryViewDesktop } from '../components/HistoryViewDesktop';
+
+/** Cuántos movimientos se pintan de entrada, y cuántos más cada vez que se llega
+ *  al final. Pintar las miles de filas que cumplen "a" es lo que congelaba el
+ *  buscador, no filtrarlas. */
+const PAGE_SIZE = 50;
 
 export type HistoryContainerProps = {
   desktop?: boolean;
@@ -52,13 +57,26 @@ export function HistoryContainer({ desktop }: HistoryContainerProps) {
   const q = normalizeForSearch((searchQuery || '').trim());
   const searching = q.length > 0;
 
+  // La lista va un paso detrás del input: React pinta primero la letra y luego
+  // los resultados, y si llega otra letra abandona los que ya no sirven.
+  const listQuery = useDeferredValue(searchQuery || '').trim();
+  const listQ = normalizeForSearch(listQuery);
+  const listSearching = listQ.length > 0;
+
   const filtered = useMemo(
     () => filterHistoryTransactions({
-      transactions, installmentPlans, showAllTime, searching, q, monthCursor,
+      transactions, installmentPlans, showAllTime, searching: listSearching, q: listQ, monthCursor,
       filterType, filterCategory, filterStore, filterAccount,
     }),
-    [transactions, installmentPlans, showAllTime, searching, q, monthCursor, filterType, filterCategory, filterStore, filterAccount],
+    [transactions, installmentPlans, showAllTime, listSearching, listQ, monthCursor, filterType, filterCategory, filterStore, filterAccount],
   );
+
+  // Cambiar cualquier filtro vuelve a la primera página: lo que se había
+  // desplegado era de otra lista. Editar un movimiento, en cambio, no la recorta.
+  const listKey = JSON.stringify([listQ, showAllTime, monthKey(monthCursor), filterType, filterCategory, filterStore, filterAccount]);
+  const [shown, setShown] = useState({ key: listKey, limit: PAGE_SIZE });
+  const limit = shown.key === listKey ? shown.limit : PAGE_SIZE;
+  const showMore = useCallback(() => setShown({ key: listKey, limit: limit + PAGE_SIZE }), [listKey, limit]);
 
   // La búsqueda y "Todo el historial" necesitan todos los meses; si no, basta con
   // que esté el que se mira.
@@ -67,7 +85,7 @@ export function HistoryContainer({ desktop }: HistoryContainerProps) {
   const historyFailed = useHiloStore((s) => s.historyFailed);
   const ready = searching || showAllTime ? historyReady : monthReady;
 
-  const groups = useMemo(() => groupByDate(filtered), [filtered]);
+  const groups = useMemo(() => groupByDate(filtered, limit), [filtered, limit]);
 
   const expenseCategories = useMemo(() => categories.filter(c => c.type === 'expense'), [categories]);
 
@@ -75,10 +93,11 @@ export function HistoryContainer({ desktop }: HistoryContainerProps) {
     () => computeKnownStores(transactions, installmentPlans),
     [transactions, installmentPlans],
   );
-  const suggestions = useMemo(
-    () => computeHistorySuggestions(transactions, installmentPlans),
+  const candidates = useMemo(
+    () => computeHistorySuggestions(transactions, installmentPlans, Infinity),
     [transactions, installmentPlans],
   );
+  const suggestions = useMemo(() => matchSuggestions(candidates, q), [candidates, q]);
 
   const typeFilters = useMemo(() => computeTypeFilters(transactions, filterType), [transactions, filterType]);
 
@@ -87,6 +106,9 @@ export function HistoryContainer({ desktop }: HistoryContainerProps) {
   return (
     <View
       groups={groups}
+      remaining={Math.max(0, filtered.length - limit)}
+      onShowMore={showMore}
+      listQuery={listSearching ? listQuery : undefined}
       pending={ready ? undefined : <HistoryPending failed={historyFailed} />}
       accounts={accounts}
       categories={categories}

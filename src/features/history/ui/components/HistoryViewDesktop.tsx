@@ -4,15 +4,15 @@
    Recibe EXACTAMENTE los mismos props que `HistoryView`, que es lo que permite
    al container elegir una u otra sin cambiar nada más. */
 
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { COLORS } from '../../../../shared/design/tokens';
 import { monthLabel } from '../../../../shared/domain/dates';
-import { EmptyState } from '../../../../shared/ui/empty-state';
-import { TransactionRow } from '../../../../shared/ui/transaction-row';
+import { HistoryList } from './HistoryList';
+import { HistorySearchBox } from './HistorySearchBox';
 import type { HistoryViewProps } from './HistoryView';
 
 export function HistoryViewDesktop({
-  groups, accounts, categories, expenseCategories, installmentPlans, knownStores, suggestions,
+  groups, remaining, onShowMore, listQuery, accounts, categories, expenseCategories, installmentPlans, knownStores, suggestions,
   monthCursor, onPrevMonth, onNextMonth, showAllTime, onToggleAllTime,
   searching, searchQuery, onSearchChange, typeFilters, filterType, onFilterType,
   filterCategory, onFilterCategory, filterStore, onFilterStore, filterAccount, onFilterAccount, onOpenTxn, hideBalances, pending,
@@ -37,26 +37,7 @@ export function HistoryViewDesktop({
           </button>
         )}
         <div className="flex-1" />
-        <div className="relative">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: COLORS.textMuted }} />
-          <input
-            type="search"
-            list="history-search-list-desktop"
-            value={searchQuery}
-            onChange={e => onSearchChange(e.target.value)}
-            placeholder="Buscar en el historial…"
-            className="pl-9 pr-9 py-2 rounded-xl text-sm outline-none w-64"
-            style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text, border: `1px solid ${COLORS.border}` }}
-          />
-          {searchQuery && (
-            <button onClick={() => onSearchChange('')} aria-label="Limpiar búsqueda" className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center" style={{ color: COLORS.textMuted }}>
-              <X size={14} />
-            </button>
-          )}
-          <datalist id="history-search-list-desktop">
-            {suggestions.map(s => <option key={s} value={s} />)}
-          </datalist>
-        </div>
+        <HistorySearchBox value={searchQuery} onChange={onSearchChange} suggestions={suggestions} className="w-64" />
         <select value={filterCategory} onChange={e => onFilterCategory(e.target.value)} className="px-3 py-2 rounded-xl text-sm outline-none" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text, border: `1px solid ${COLORS.border}` }}>
           <option value="all">Todas las categorías</option>
           {expenseCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -80,14 +61,19 @@ export function HistoryViewDesktop({
       </div>
 
       <div className="mt-5">
-        {pending ?? (groups.length === 0 ? (
-          <EmptyState text={searching ? 'No hay movimientos que coincidan.' : 'No hay movimientos con estos filtros.'} />
-        ) : groups.map(([label, list]) => (
-          <div key={label} className="mt-4 first:mt-0">
-            <p className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: COLORS.textFaint }}>{label}</p>
-            {list.map(t => <TransactionRow key={t.id} txn={t} accounts={accounts} categories={categories} plans={installmentPlans} query={searching ? searchQuery.trim() : undefined} onClick={() => onOpenTxn(t)} hideBalances={hideBalances} />)}
-          </div>
-        )))}
+        {pending ?? (
+          <HistoryList
+            groups={groups}
+            remaining={remaining}
+            onShowMore={onShowMore}
+            accounts={accounts}
+            categories={categories}
+            installmentPlans={installmentPlans}
+            query={listQuery}
+            onOpenTxn={onOpenTxn}
+            hideBalances={hideBalances}
+          />
+        )}
       </div>
     </div>
   );
