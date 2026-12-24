@@ -1,5 +1,5 @@
 ---
-status: en-progreso
+status: implementada
 priority: 1
 ---
 
@@ -110,8 +110,11 @@ El modo local (IndexedDB), el dominio y la UI no deberían cambiar. El formato d
 - Servidor, API o base de datos propios. Se evaluó y no se justifica por las lecturas; se reconsideraría para compartir cuentas, tener muchos usuarios o unificar varios proyectos.
 - Read models de totales mensuales: el documento del mes ya agrupa lo necesario.
 
-## Dudas abiertas
+## Dudas resueltas
 
-- ¿Cuánto pesa el mes más cargado, con desgloses? Medirlo primero: debe quedar lejos de 1 MiB.
-- ¿Refrescar al volver a primer plano, o escuchar cambios en vivo con `onSnapshot`?
-- ¿Copia local desde el inicio, o después si hace falta?
+Detalle en [el plan](../agents/plans/movimientos-por-mes-firestore.md).
+
+- **Peso del mes más cargado:** ~91 KB (octubre de 2026), lejos de 1 MiB.
+- **Refrescar o escuchar en vivo:** se refresca al volver a primer plano, sin `onSnapshot`.
+- **Copia local:** desde el inicio. Sin ella, abrir la app sería más lento que antes.
+- **Editar y borrar** usan `runTransaction`; sin conexión, el cambio espera en una cola del dispositivo.

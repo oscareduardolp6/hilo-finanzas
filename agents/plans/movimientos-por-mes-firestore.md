@@ -160,7 +160,9 @@ Si algo falla antes del paso 4, la app **sigue trabajando con el blob como hoy**
 ## Publicación: lo ya hecho
 
 - **23 de diciembre de 2026**: publicadas en la consola `firestore.rules` y las cuatro exenciones de `firestore.indexes.json`.
-- Al compararlas con las publicadas apareció que el proyecto es compartido con Tareas y Hábitos, cosa que este repo no decía. Se cambió solo el bloque de Hilo. **Falta** llevar las reglas nuevas a `my-todo-list` y `habit-tracker`: si se publican sus copias viejas, Hilo pierde el acceso a sus datos (no los datos).
+- Al compararlas con las publicadas apareció que el proyecto es compartido con Tareas y Hábitos, cosa que este repo no decía. Se cambió solo el bloque de Hilo. Las reglas nuevas se copiaron también a `my-todo-list` y `habit-tracker`: publicar una copia vieja dejaría a Hilo sin acceso a sus datos (no los borraría).
+
+- Desplegada la app y migrados los datos reales al abrirla en la PC: mismo saldo total que el respaldo de ese día. El respaldo por correo, corrido a mano, ya leyó el formato nuevo con los 16,721 movimientos.
 
 ## Resultados
 
