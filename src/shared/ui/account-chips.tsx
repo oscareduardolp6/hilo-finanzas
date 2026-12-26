@@ -43,7 +43,7 @@ export type AccountChipsProps = {
   onSelect: (id: string) => void;
 };
 
-/** Fila completa de chips. La usa `ReceiptScanModal` (cuenta principal / origen). */
+/** Fila completa de chips. La usa la hoja "Cuentas predeterminadas". */
 export function AccountChips({ accounts, value, onSelect }: AccountChipsProps) {
   const [q, setQ] = useState('');
   const list = accounts.filter(a => accountNameMatches(a.name, q));
@@ -54,7 +54,7 @@ export function AccountChips({ accounts, value, onSelect }: AccountChipsProps) {
         {list.map(a => {
           const isSel = value === a.id;
           return (
-            <button key={a.id} type="button" onClick={() => onSelect(a.id)} className="shrink-0 px-3 py-2 rounded-xl border text-sm font-medium" style={{ borderColor: isSel ? a.color : COLORS.border, backgroundColor: isSel ? a.color + '22' : 'transparent', color: COLORS.text }}>
+            <button key={a.id} type="button" aria-pressed={isSel} onClick={() => onSelect(a.id)} className="shrink-0 px-3 py-2 rounded-xl border text-sm font-medium" style={{ borderColor: isSel ? a.color : COLORS.border, backgroundColor: isSel ? a.color + '22' : 'transparent', color: COLORS.text }}>
               {a.name}
             </button>
           );

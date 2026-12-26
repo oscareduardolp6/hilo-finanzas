@@ -15,7 +15,7 @@ import type { OcrSettings } from '../../../shared/domain/types';
 import { cleanOcrSettings, saveOcrSettings } from '../application/save-ocr-settings';
 
 /** Las hojas que se abren DESDE Ajustes. Abrir una cierra Ajustes. */
-export type SettingsTool = 'import' | 'backup' | 'benefits' | 'exclusions';
+export type SettingsTool = 'import' | 'backup' | 'benefits' | 'exclusions' | 'defaultAccounts';
 
 export type SettingsActionsSlice = {
   saveOcrSettings: (input: Partial<OcrSettings>) => Promise<void>;
@@ -55,6 +55,7 @@ export const createSettingsActionsSlice =
         backupModalOpen: tool === 'backup',
         benefitsModalOpen: tool === 'benefits',
         exclusionsModalOpen: tool === 'exclusions',
+        defaultAccountsModalOpen: tool === 'defaultAccounts',
       });
     },
   });

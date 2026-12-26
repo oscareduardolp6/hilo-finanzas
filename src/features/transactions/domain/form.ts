@@ -11,6 +11,7 @@
 
 import { todayIso } from '../../../shared/domain/dates';
 import type { Account, Category, TransactionType } from '../../../shared/domain/types';
+import { findDefaultAccount, withDefaultFirst } from '../../accounts/domain/default-accounts';
 import type { BreakdownDraft } from './breakdown';
 
 /** Lo que un pago extra cubre de un concepto del desglose. `amount: null` = el
@@ -63,8 +64,9 @@ export type TransactionFormDraft = {
   updatedAt?: number;
 };
 
-/** El borrador en blanco para un tipo de movimiento: preselecciona la primera
- *  cuenta y la primera categoría del tipo correspondiente. */
+/** El borrador en blanco para un tipo de movimiento: preselecciona la cuenta
+ *  predeterminada de ese uso (o la primera, si no hay) y la primera categoría
+ *  del tipo correspondiente. */
 export function initialFormState(
   type: TransactionType,
   accounts: Account[],
@@ -74,7 +76,7 @@ export function initialFormState(
   const incomeCats = categories.filter(c => c.type === 'income');
   const base = { date: todayIso(), description: '', amount: '', store: '' };
   if (type === 'expense') {
-    return { ...base, accountId: accounts[0] ? accounts[0].id : '', categoryId: expenseCats[0] ? expenseCats[0].id : '', installmentPlanId: null, size: '', brand: '', quantity: '', breakdown: null };
+    return { ...base, accountId: withDefaultFirst(accounts, 'expense')[0]?.id ?? '', categoryId: expenseCats[0] ? expenseCats[0].id : '', installmentPlanId: null, size: '', brand: '', quantity: '', breakdown: null };
   }
   if (type === 'income') {
     return {
@@ -84,7 +86,12 @@ export function initialFormState(
       benefitProgramId: null,
     };
   }
-  // Transferencia: la segunda cuenta por defecto, o la primera si solo hay una.
-  const secondAccount = accounts[1] ? accounts[1].id : (accounts[0] ? accounts[0].id : '');
-  return { ...base, fromAccountId: accounts[0] ? accounts[0].id : '', toAccountId: secondAccount, taggedAsExpense: false, categoryId: '', installmentPlanId: null, size: '', brand: '', quantity: '', breakdown: null };
+  /* Transferencia: cada lado sale con su predeterminada. El que no tenga toma
+     la primera cuenta que no sea la del otro; con una sola cuenta, los dos caen
+     en ella. */
+  const from = findDefaultAccount(accounts, 'transferFrom')
+    ?? accounts.find(a => a !== findDefaultAccount(accounts, 'transferTo'))
+    ?? accounts[0];
+  const to = withDefaultFirst(accounts, 'transferTo').find(a => a !== from) ?? from;
+  return { ...base, fromAccountId: from?.id ?? '', toAccountId: to?.id ?? '', taggedAsExpense: false, categoryId: '', installmentPlanId: null, size: '', brand: '', quantity: '', breakdown: null };
 }

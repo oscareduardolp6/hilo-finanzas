@@ -16,6 +16,9 @@ export type Stamped = {
   updatedAt?: number;
 };
 
+/** Un uso del formulario de movimiento que admite cuenta predeterminada. */
+export type AccountDefaultRole = 'expense' | 'transferFrom' | 'transferTo';
+
 export type Account = Stamped & {
   id: string;
   name: string;
@@ -23,6 +26,9 @@ export type Account = Stamped & {
   color: string;
   /** El saldo NUNCA se guarda: se deriva plegando los movimientos. */
   initialBalance: number;
+  /** Para qué sale preseleccionada al registrar un movimiento (Ajustes →
+   *  "Cuentas predeterminadas"). Ausente en registros viejos = para nada. */
+  defaultFor?: AccountDefaultRole[];
 };
 
 export type CategoryType = 'expense' | 'income';

@@ -14,6 +14,7 @@ import { GlobalStyles } from '../../shared/ui/global-styles';
 import { Toast } from '../../shared/ui/toast';
 import { AccountsContainer } from '../../features/accounts/ui/containers/AccountsContainer';
 import { AccountFormContainer } from '../../features/accounts/ui/containers/AccountFormContainer';
+import { DefaultAccountsContainer } from '../../features/accounts/ui/containers/DefaultAccountsContainer';
 import { BackupContainer } from '../../features/backup/ui/containers/BackupContainer';
 import { BenefitsContainer } from '../../features/benefits/ui/containers/BenefitsContainer';
 import { ExcludedCategoriesContainer } from '../../features/categories/ui/containers/ExcludedCategoriesContainer';
@@ -47,7 +48,7 @@ function ActiveTab({ desktop }: ShellProps) {
   return null;
 }
 
-/** Las diez hojas. Cada una decide sola si está abierta, así que montarlas
+/** Las once hojas. Cada una decide sola si está abierta, así que montarlas
  *  siempre no cuesta nada y evita que los dos árboles se desincronicen. */
 function Sheets({ desktop }: ShellProps) {
   return (
@@ -61,6 +62,7 @@ function Sheets({ desktop }: ShellProps) {
       <BackupContainer desktop={desktop} />
       <BenefitsContainer desktop={desktop} />
       <ExcludedCategoriesContainer desktop={desktop} />
+      <DefaultAccountsContainer desktop={desktop} />
       <PendingTransfersContainer desktop={desktop} />
     </>
   );

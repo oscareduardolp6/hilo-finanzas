@@ -24,6 +24,7 @@ import { DateInput } from '../../../../shared/ui/date-input';
 import { InstallmentPlanPicker } from '../../../../shared/ui/installment-plan-picker';
 import { SheetOverlay } from '../../../../shared/ui/sheet-overlay';
 import { StoreInput } from '../../../../shared/ui/store-input';
+import { withDefaultFirst } from '../../../accounts/domain/default-accounts';
 import type { BreakdownLineKind } from '../../application/breakdown-lines';
 import { computeBreakdownSummary, emptyBreakdownDraft } from '../../domain/breakdown';
 import type { BreakdownDraft } from '../../domain/breakdown';
@@ -178,7 +179,11 @@ export function AddTransactionSheet({
     }));
   };
 
-  const toOptions = accounts.filter(a => a.id !== form.fromAccountId);
+  // La predeterminada va al frente: la fila se desplaza, y elegida pero fuera de
+  // vista no ahorraría nada.
+  const fromAccounts = formType === 'income' ? accounts : withDefaultFirst(accounts, formType === 'transfer' ? 'transferFrom' : 'expense');
+  const toAccounts = withDefaultFirst(accounts, 'transferTo');
+  const toOptions = toAccounts.filter(a => a.id !== form.fromAccountId);
   const accountName = (id: string | undefined) => accounts.find(a => a.id === id)?.name ?? '—';
   // Guardar así borraría estos movimientos ya guardados: se confirma antes.
   const removedExtras = findRemovedExtras(savedExtras, formType, form);
@@ -230,7 +235,7 @@ export function AddTransactionSheet({
         <p className="text-xs font-semibold mb-2 uppercase tracking-wide" style={{ color: COLORS.textMuted }}>{formType === 'transfer' ? 'Desde' : 'Cuenta'}</p>
         {accounts.length > ACCOUNT_SEARCH_THRESHOLD && <AccountChipSearch value={fromAccQuery} onChange={setFromAccQuery} />}
         <div className="flex gap-2 overflow-x-auto hilo-scroll pb-1">
-          {accounts.filter(a => accountNameMatches(a.name, fromAccQuery)).map(a => {
+          {fromAccounts.filter(a => accountNameMatches(a.name, fromAccQuery)).map(a => {
             const selId = formType === 'transfer' ? form.fromAccountId : form.accountId;
             const isSel = selId === a.id;
             return (
@@ -238,7 +243,7 @@ export function AddTransactionSheet({
                 key={a.id}
                 onClick={() => formType === 'transfer'
                   // Elegir origen igual al destino empuja el destino a otra cuenta.
-                  ? setForm(f => ({ ...f, fromAccountId: a.id, toAccountId: f.toAccountId === a.id ? (accounts.find(x => x.id !== a.id)?.id ?? '') : f.toAccountId }))
+                  ? setForm(f => ({ ...f, fromAccountId: a.id, toAccountId: f.toAccountId === a.id ? (toAccounts.find(x => x.id !== a.id)?.id ?? '') : f.toAccountId }))
                   : setForm(f => ({ ...f, accountId: a.id }))
                 }
                 className="shrink-0 px-3 py-2 rounded-xl border text-sm font-medium"

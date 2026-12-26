@@ -46,6 +46,8 @@ export type UiSlice = {
   receiptModalOpen: boolean;
   benefitsModalOpen: boolean;
   exclusionsModalOpen: boolean;
+  /** La hoja "Cuentas predeterminadas" (feature `accounts`). */
+  defaultAccountsModalOpen: boolean;
   /** La hoja "Por transferir" (feature `consolidation`). */
   pendingModalOpen: boolean;
   /** El programa que se está editando, o `null` si el formulario es un alta. */
@@ -78,6 +80,7 @@ export type UiSlice = {
   setReceiptModalOpen: Setter<boolean>;
   setBenefitsModalOpen: Setter<boolean>;
   setExclusionsModalOpen: Setter<boolean>;
+  setDefaultAccountsModalOpen: Setter<boolean>;
   setPendingModalOpen: Setter<boolean>;
   setEditingBenefitProgram: Setter<BenefitProgram | null>;
 
@@ -118,6 +121,7 @@ export const createUiSlice: StateCreator<HiloStore, [], [], UiSlice> = (set) => 
   receiptModalOpen: false,
   benefitsModalOpen: false,
   exclusionsModalOpen: false,
+  defaultAccountsModalOpen: false,
   pendingModalOpen: false,
   editingBenefitProgram: null,
 
@@ -148,6 +152,7 @@ export const createUiSlice: StateCreator<HiloStore, [], [], UiSlice> = (set) => 
   setReceiptModalOpen: makeSetter<HiloStore, 'receiptModalOpen'>(set, 'receiptModalOpen'),
   setBenefitsModalOpen: makeSetter<HiloStore, 'benefitsModalOpen'>(set, 'benefitsModalOpen'),
   setExclusionsModalOpen: makeSetter<HiloStore, 'exclusionsModalOpen'>(set, 'exclusionsModalOpen'),
+  setDefaultAccountsModalOpen: makeSetter<HiloStore, 'defaultAccountsModalOpen'>(set, 'defaultAccountsModalOpen'),
   setPendingModalOpen: makeSetter<HiloStore, 'pendingModalOpen'>(set, 'pendingModalOpen'),
   setEditingBenefitProgram: makeSetter<HiloStore, 'editingBenefitProgram'>(set, 'editingBenefitProgram'),
 

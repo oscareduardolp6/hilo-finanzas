@@ -485,3 +485,44 @@ describe('transferencia que aún no se hace', () => {
     expect(screen.queryByRole('switch', { name: 'Aún no la hago' })).not.toBeInTheDocument();
   });
 });
+
+describe('cuentas predeterminadas', () => {
+  const debito: Account = { ...efectivo, id: 'acc_3', name: 'Débito', defaultFor: ['expense', 'transferFrom'] };
+  const accounts = [efectivo, { ...nu, defaultFor: ['transferTo' as const] }, debito];
+  const chips = () => screen.getAllByRole('button', { name: /^(Efectivo|NU|Débito)$/ }).map(b => b.textContent);
+
+  it('en un gasto sale elegida y al frente de la fila', async () => {
+    const { store } = await abrirHoja('expense', { accounts });
+
+    expect(store.getState().form!.accountId).toBe('acc_3');
+    expect(chips()).toEqual(['Débito', 'Efectivo', 'NU']);
+  });
+
+  it('en una transferencia salen origen y destino, cada uno al frente de su fila', async () => {
+    const { store } = await abrirHoja('transfer', { accounts });
+
+    expect(store.getState().form).toMatchObject({ fromAccountId: 'acc_3', toAccountId: 'acc_2' });
+    expect(chips()).toEqual(['Débito', 'Efectivo', 'NU', 'NU', 'Efectivo']);
+  });
+
+  it('cambiar de pestaña a transferencia también las usa', async () => {
+    const { store, user } = await abrirHoja('income', { accounts });
+    await user.click(screen.getByRole('button', { name: 'Transferencia' }));
+
+    expect(store.getState().form).toMatchObject({ fromAccountId: 'acc_3', toAccountId: 'acc_2' });
+  });
+
+  it('editar respeta las cuentas del movimiento', async () => {
+    const gasto = {
+      id: 't1', type: 'expense', date: '2026-01-15', amount: 250, description: '',
+      accountId: 'acc_1', categoryId: 'comida', createdAt: 1, updatedAt: 1,
+    } as Transaction;
+    const { store } = await renderFeature(<AddTransactionContainer />, {
+      state: { ...state, accounts, transactions: [gasto] },
+    });
+    store.getState().openEditSheet(gasto);
+    await screen.findByText('Editar gasto');
+
+    expect(store.getState().form!.accountId).toBe('acc_1');
+  });
+});

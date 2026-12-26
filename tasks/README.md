@@ -15,6 +15,7 @@ Ideas y funcionalidades que queremos agregar a Hilo, una por archivo. No es un b
 | [Al escanear un ticket, usar la fecha de hoy (no la del ticket)](fecha-de-hoy-en-ticket.md) | 2 | Implementada |
 | [Pago dividido de un ticket (vales + TDC + otra persona)](pago-dividido.md) | 2 | Implementada |
 | [Excluir categorías del balance general](excluir-categorias-del-balance.md) | 2 | Implementada |
+| [Cuentas predeterminadas para gastos y transferencias](cuentas-predeterminadas.md) | 2 | Implementada |
 | [Búsqueda del historial rápida y con autocompletado propio](busqueda-historial-rapida.md) | 1 | Implementada |
 | [Límite al autocomplete del buscador de historial](limite-autocomplete-busqueda-historial.md) | 1 | Implementada |
 | [Visualización de escritorio](desktop-view.md) | 1 | Implementada |

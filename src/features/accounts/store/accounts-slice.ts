@@ -12,15 +12,18 @@ import type { StateCreator } from 'zustand';
 import type { Deps } from '../../../app/dependencies';
 import { runRIO } from '../../../app/run';
 import type { HiloStore } from '../../../app/store';
-import type { Account } from '../../../shared/domain/types';
+import type { Account, AccountDefaultRole } from '../../../shared/domain/types';
 import { deleteAccount } from '../application/delete-account';
 import { saveAccount } from '../application/save-account';
 import type { AccountInput } from '../application/save-account';
+import { setDefaultAccount } from '../application/set-default-account';
 
 export type AccountsSlice = {
   /** Alta si el input no trae `id`, edición si lo trae. Cierra el modal. */
   saveAccount: (input: AccountInput) => void;
   deleteAccount: (id: string) => void;
+  /** `null` quita la predeterminada. Sin toast: el chip ya es la respuesta. */
+  setDefaultAccount: (role: AccountDefaultRole, accountId: string | null) => void;
   /** `null` abre el formulario en blanco. */
   openAccountForm: (account: Account | null) => void;
   closeAccountForm: () => void;
@@ -44,6 +47,10 @@ export const createAccountsSlice =
         deps,
       );
       set({ accounts, tombstones, toast, accountModalOpen: false, editingAccount: null });
+    },
+
+    setDefaultAccount: (role, accountId) => {
+      set({ accounts: runRIO(setDefaultAccount(get().accounts, role, accountId), deps) });
     },
 
     openAccountForm: (account) => set({ editingAccount: account, accountModalOpen: true }),

@@ -6,7 +6,7 @@
    clave", que solo dice algo de lo que está escrito ahora mismo. */
 
 import { useState } from 'react';
-import { Ban, DatabaseBackup, Eye, EyeOff, Gift, LogIn, LogOut, X } from 'lucide-react';
+import { Ban, DatabaseBackup, Eye, EyeOff, Gift, LogIn, LogOut, Wallet, X } from 'lucide-react';
 import { COLORS } from '../../../../shared/design/tokens';
 import type { OcrSettings } from '../../../../shared/domain/types';
 import { SheetOverlay } from '../../../../shared/ui/sheet-overlay';
@@ -22,6 +22,7 @@ export type SettingsModalProps = {
   onOpenBackup: () => void;
   onOpenBenefits: () => void;
   onOpenExclusions: () => void;
+  onOpenDefaultAccounts: () => void;
   /** Sin sesión la app corre en modo local: se ofrece iniciar sesión en vez de cerrarla. */
   signedIn: boolean;
   signInError?: string | null;
@@ -33,7 +34,7 @@ export type SettingsModalProps = {
 
 export function SettingsModal({
   ocrSettings, onSaveOcrSettings, onVerifyOcrSettings, onResetTransactions,
-  onOpenImport, onOpenBackup, onOpenBenefits, onOpenExclusions, signedIn, signInError, onSignIn, onSignOut, onClose, desktop,
+  onOpenImport, onOpenBackup, onOpenBenefits, onOpenExclusions, onOpenDefaultAccounts, signedIn, signInError, onSignIn, onSignOut, onClose, desktop,
 }: SettingsModalProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [keyDraft, setKeyDraft] = useState((ocrSettings && ocrSettings.apiKey) || '');
@@ -68,6 +69,9 @@ export function SettingsModal({
           <p className="text-sm font-medium mb-1" style={{ color: COLORS.text }}>Sobre la trazabilidad</p>
           <p className="text-xs leading-relaxed" style={{ color: COLORS.textMuted }}>Cuando marcas una transferencia como gasto, el monto cuenta en tus reportes por categoría, pero no resta de tu saldo total: el dinero sigue siendo tuyo hasta que de verdad pagas la tarjeta de crédito.</p>
         </div>
+        <button onClick={onOpenDefaultAccounts} className="w-full py-3 rounded-xl text-sm font-semibold mb-3 flex items-center justify-center gap-2" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text }}>
+          <Wallet size={15} /> Cuentas predeterminadas
+        </button>
         <button onClick={onOpenBackup} className="w-full py-3 rounded-xl text-sm font-semibold mb-3 flex items-center justify-center gap-2" style={{ backgroundColor: COLORS.surfaceAlt, color: COLORS.text }}>
           <DatabaseBackup size={15} /> Respaldo de datos
         </button>
